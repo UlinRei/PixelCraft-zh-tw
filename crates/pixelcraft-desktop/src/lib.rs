@@ -62,6 +62,12 @@ use std::{
 // 內建桌面版繁體中文主選單；外部 language.ini 仍可覆寫此資源。
 const BUILTIN_ZH_TW_LANGUAGE: &str =
     include_str!("../../../extensions/pixelcraft-zh-tw-desktop/language.ini");
+
+fn merge_language(base: &mut std::collections::BTreeMap<String, String>, bytes: &[u8]) {
+    if let Ok(extra) = crate::api::contributions::language(bytes) {
+        base.extend(extra);
+    }
+}
 // A stepped P and a detached gold pixel form PixelCraft's emblem.
 const BRAND_MARK: [&str; 7] = [
     "......g", ".tttt..", ".t..tt.", ".tttt..", ".t.....", ".t.....", ".......",
@@ -844,7 +850,7 @@ impl PixelCraft {
             menu.set_settings_shortcut_enabled(app.settings_shortcut_available());
         }
         if let Ok(bytes) = std::fs::read(extensions::config_directory().join("language.ini")) {
-            app.translations = crate::api::contributions::language(&bytes).unwrap_or_default();
+            merge_language(&mut app.translations, &bytes);
         }
         app.grid = app.power.default_grid();
         app.restore_appearance(&cc.egui_ctx, &extensions::config_directory());
@@ -2015,7 +2021,7 @@ impl PixelCraft {
                 .map_err(|e| e.to_string())?;
             }
             "language" => {
-                self.translations = crate::api::contributions::language(&bytes)?;
+                merge_language(&mut self.translations, &bytes);
                 std::fs::create_dir_all(extensions::config_directory())
                     .map_err(|e| e.to_string())?;
                 std::fs::write(extensions::config_directory().join("language.ini"), &bytes)
