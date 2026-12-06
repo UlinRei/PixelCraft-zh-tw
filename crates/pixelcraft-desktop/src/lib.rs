@@ -4550,6 +4550,8 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
         let short = !self.power.comfortable();
         let row_height = if short { 28. } else { 32. };
         let header_height = if short { 32. } else { 36. };
+        let play_label = self.translate_ui("timeline.play", "Play");
+        let stop_label = self.translate_ui("timeline.stop", "Stop");
         ui.spacing_mut().interact_size.y = row_height;
         let label_width = 200.;
         let cell_width = if short { 56. } else { 64. };
@@ -4564,7 +4566,7 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
                         ui,
                         if self.playing { "stop" } else { "play" },
                         "play",
-                        if self.playing { "Stop" } else { "Play" },
+                        if self.playing { &stop_label } else { &play_label },
                         self.playing,
                         false,
                     )
@@ -4574,7 +4576,7 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
             {
                 a = Some("play");
             }
-            ui.menu_button("播放", |ui| {
+            ui.menu_button(self.translate_ui("timeline.playback", "Playback"), |ui| {
                 for (label, command) in [
                     ("Play once", "play-once"),
                     ("Play selection", "play-selection"),
@@ -4582,7 +4584,15 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
                     ("Play subtags", "play-subtags"),
                     ("Play subtags once", "play-subtags-once"),
                 ] {
-                    if ui.pc_command_button(command, label).clicked() {
+                    let label = match command {
+                        "play-once" => self.translate_ui("timeline.play-once", label),
+                        "play-selection" => self.translate_ui("timeline.play-selection", label),
+                        "play-selection-once" => self.translate_ui("timeline.play-selection-once", label),
+                        "play-subtags" => self.translate_ui("timeline.play-subtags", label),
+                        "play-subtags-once" => self.translate_ui("timeline.play-subtags-once", label),
+                        _ => label.to_owned(),
+                    };
+                    if ui.pc_command_button(command, &label).clicked() {
                         a = Some(command);
                         ui.close();
                     }
@@ -7418,7 +7428,7 @@ impl PixelCraft {
                                 .and_then(|p| p.file_name())
                                 .and_then(|p| p.to_str())
                                 .map(str::to_owned)
-                                .unwrap_or_else(|| format!("Untitled {}", i + 1));
+                                .unwrap_or_else(|| format!("{} {}", self.translate_ui("document.untitled", "Untitled"), i + 1));
                             let active = i == self.active_tab;
                             let visuals = ui.visuals();
                             let fill = if active {

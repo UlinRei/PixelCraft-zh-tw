@@ -476,7 +476,7 @@ impl PixelCraft {
     pub(super) fn inspector_contents(&mut self, ui: &mut egui::Ui) {
         ui.set_min_width(ui.available_width());
         ui.horizontal(|ui| {
-            ui.strong("Inspector");
+            ui.strong(self.translate_ui("inspector.title", "Inspector"));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 self.inspector_toggle(ui);
             });
@@ -540,7 +540,7 @@ impl PixelCraft {
         }
 
         let mut reorder = None;
-        ui.collapsing("Document palette", |ui| {
+        ui.collapsing(self.translate_ui("inspector.document-palette", "Document palette"), |ui| {
             ui.small("Shift-click selects a range. Ctrl/Cmd-click toggles a swatch.");
             let palette = if self.session.doc.color_mode == ColorMode::Indexed {
                 self.session.doc.editing_palette(self.session.layer, self.session.frame)
@@ -686,7 +686,7 @@ impl PixelCraft {
         egui::Frame::NONE
             .inner_margin(egui::Margin::symmetric(10, 0))
             .show(ui, |ui| {
-                if !heading(ui, "Colors") {
+                if !heading(ui, &self.translate_ui("inspector.colors", "Colors")) {
                     return;
                 }
                 let narrow = ui.available_width() < 300.;
@@ -729,7 +729,7 @@ impl PixelCraft {
                 self.color_wheel_ui(ui);
                 ui.add_space(8.);
                 ui.horizontal(|ui| {
-                    if ui_icons::local_button(ui, "plus", "Add color").clicked() {
+                    if ui_icons::local_button(ui, "plus", &self.translate_ui("inspector.add-color", "Add color")).clicked() {
                         self.add_named_color();
                     }
                     ui.menu_button("…", |ui| {
@@ -794,7 +794,7 @@ impl PixelCraft {
                 });
                 self.document_palette(ui);
                 ui.add_space(6.);
-                ui.label("From artwork");
+                ui.label(self.translate_ui("inspector.from-artwork", "From artwork"));
                 let colors = self.sprite_colors();
                 if colors.is_empty() {
                     ui.small("Draw to add colors here.");
@@ -1005,12 +1005,12 @@ impl PixelCraft {
         egui::Frame::NONE
             .inner_margin(egui::Margin::symmetric(10, 0))
             .show(ui, |ui| {
-                if !heading(ui, "Properties") {
+                if !heading(ui, &self.translate_ui("inspector.properties", "Properties")) {
                     return;
                 }
                 let mut opacity = self.session.doc.layers[self.session.layer].opacity;
                 ui.horizontal(|ui| {
-                    ui.label("Opacity");
+                    ui.label(self.translate_ui("inspector.opacity", "Opacity"));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         ui.label(format!("{}%", opacity as u32 * 100 / 255));
                     });
@@ -1030,14 +1030,18 @@ impl PixelCraft {
                 });
                 ui.add_space(4.);
                 ui.horizontal(|ui| {
-                    ui.label("Blend");
+                    ui.label(self.translate_ui("inspector.blend", "Blend"));
                     let mut blend = self.session.doc.layers[self.session.layer].blend;
+                    let blend_label = |mode: BlendMode| {
+                        let fallback = format!("{mode:?}");
+                        self.translate_ui(&format!("blend.{}", fallback.to_lowercase()), &fallback)
+                    };
                     egui::ComboBox::from_id_salt("inspector_blend")
                         .width((ui.available_width() - 20.).max(90.))
-                        .selected_text(format!("{blend:?}"))
+                        .selected_text(blend_label(blend))
                         .show_ui(ui, |ui| {
                             for b in BlendMode::ALL {
-                                ui.pc_selectable_value(&mut blend, b, format!("{b:?}"));
+                                ui.pc_selectable_value(&mut blend, b, blend_label(b));
                             }
                         });
                     if blend != self.session.doc.layers[self.session.layer].blend {
@@ -1273,12 +1277,12 @@ impl PixelCraft {
                         Vec2::splat(20.),
                     ))
                     .tint(Color32::WHITE),
-                    RichText::new("Export").color(Color32::WHITE),
+                    RichText::new(self.translate_ui("toolbar.export", "Export")).color(Color32::WHITE),
                 ),
                 |ui| {
                     if ui
                         .add_enabled_ui(self.can_repeat_export(), |ui| {
-                            ui.pc_command_button("repeat-export", "Repeat Last Export")
+                            ui.pc_command_button("repeat-export", &self.translate_ui("export.repeat", "Repeat Last Export"))
                         })
                         .inner
                         .clicked()
@@ -1287,13 +1291,20 @@ impl PixelCraft {
                         ui.close();
                     }
                     for (command, label) in [
-                        ("png", "Export PNG…"),
-                        ("sheet", "Sprite sheet…"),
-                        ("png-sequence", "PNG sequence…"),
-                        ("gif", "Animation GIF…"),
-                        ("mp4", "Video MP4…"),
+                        ("png", "export.png"),
+                        ("sheet", "export.sheet"),
+                        ("png-sequence", "export.png-sequence"),
+                        ("gif", "export.gif"),
+                        ("mp4", "export.mp4"),
                     ] {
-                        if ui.pc_command_button(command, label).clicked() {
+                        let label = self.translate_ui(label, match command {
+                            "png" => "Export PNG…",
+                            "sheet" => "Sprite sheet…",
+                            "png-sequence" => "PNG sequence…",
+                            "gif" => "Animation GIF…",
+                            _ => "Video MP4…",
+                        });
+                        if ui.pc_command_button(command, &label).clicked() {
                             self.action(command);
                             ui.close();
                         }
