@@ -534,16 +534,30 @@ impl PixelCraft {
     pub(super) fn workspace_recovery_dialog(&mut self, ctx: &egui::Context) {
         self.poll_workspace_restore(ctx);
         self.poll_recovery_salvage(ctx);
+        let recovery_title = self.translate_ui("recovery.title", "Workspace recovery");
+        let recovery_reading = self.translate_ui("recovery.reading", "Reading saved workspace…");
+        let recovery_prompt = self.translate_ui(
+            "recovery.prompt",
+            "Choose which backups to restore or discard.",
+        );
+        let recovery_images_only = self.translate_ui("recovery.images-only", "Images only");
+        let recovery_restore = self.translate_ui("recovery.restore", "Restore");
+        let recovery_images = self.translate_ui("recovery.recover-images", "Recover images");
+        let recovery_layers = self.translate_ui("recovery.as-layers", "As layers");
+        let recovery_frames = self.translate_ui("recovery.as-frames", "As frames");
+        let recovery_discard = self.translate_ui("recovery.discard", "Discard");
+        let recovery_restore_all = self.translate_ui("recovery.restore-all", "Restore all");
+        let recovery_discard_all = self.translate_ui("recovery.discard-all", "Discard all");
         let Some(state) = &self.studio.restore_candidate else {
             if self.studio.restore_job.is_some()
                 && self.studio.restore_started.elapsed() >= Duration::from_millis(250)
             {
-                egui::Window::new("Workspace recovery")
+                egui::Window::new(&recovery_title)
                     .resizable(false)
                     .show(ctx, |ui| {
                         ui.horizontal(|ui| {
                             ui.spinner();
-                            ui.label("Reading saved workspace…");
+                            ui.label(&recovery_reading);
                         });
                     });
             }
@@ -552,10 +566,10 @@ impl PixelCraft {
         let mut restore = None;
         let mut discard = None;
         let mut salvage = None;
-        egui::Window::new("Workspace recovery")
+        egui::Window::new(&recovery_title)
             .resizable(false)
             .show(ctx, |ui| {
-                ui.label("Choose which backups to restore or discard.");
+                ui.label(&recovery_prompt);
                 egui::ScrollArea::vertical()
                     .max_height(280.)
                     .show(ui, |ui| {
@@ -572,7 +586,7 @@ impl PixelCraft {
                                         );
                                     let label = ui.label(display_name);
                                     if tab.raw_recovery {
-                                        ui.label("Images only");
+                                        ui.label(&recovery_images_only);
                                     }
                                     if let Some(path) = &tab.path {
                                         label.on_hover_text(path.display().to_string());
@@ -580,26 +594,26 @@ impl PixelCraft {
                                     ui.add_enabled_ui(
                                         !tab.raw_recovery && self.save_job.is_none(),
                                         |ui| {
-                                            if ui.pc_button("Restore").clicked() {
+                                            if ui.pc_button(&recovery_restore).clicked() {
                                                 restore = Some(Some(index));
                                             }
                                         },
                                     );
                                     ui.add_enabled_ui(self.studio.salvage_job.is_none(), |ui| {
-                                        ui.menu_button("Recover images", |ui| {
-                                            if ui.pc_button("As layers").clicked() {
+                                        ui.menu_button(&recovery_images, |ui| {
+                                            if ui.pc_button(&recovery_layers).clicked() {
                                                 salvage =
                                                     Some((index, recovery_images::Layout::Layers));
                                                 ui.close();
                                             }
-                                            if ui.pc_button("As frames").clicked() {
+                                            if ui.pc_button(&recovery_frames).clicked() {
                                                 salvage =
                                                     Some((index, recovery_images::Layout::Frames));
                                                 ui.close();
                                             }
                                         });
                                     });
-                                    if ui.pc_button("Discard").clicked() {
+                                    if ui.pc_button(&recovery_discard).clicked() {
                                         discard = Some(Some(index));
                                     }
                                 });
@@ -611,12 +625,12 @@ impl PixelCraft {
                     ui.add_enabled_ui(
                         state.tabs.iter().any(|tab| !tab.raw_recovery) && self.save_job.is_none(),
                         |ui| {
-                            if ui.pc_button("Restore all").clicked() {
+                            if ui.pc_button(&recovery_restore_all).clicked() {
                                 restore = Some(None);
                             }
                         },
                     );
-                    if ui.pc_button("Discard all").clicked() {
+                    if ui.pc_button(&recovery_discard_all).clicked() {
                         discard = Some(None);
                     }
                 });
