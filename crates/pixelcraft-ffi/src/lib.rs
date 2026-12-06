@@ -15,13 +15,11 @@ mod formats_mobile;
 mod recovery;
 mod selection;
 
-// 2048×2048 RGBA 畫布需要較大的原生緩衝區；仍保留明確的總量上限，避免
-// 載入或匯出大型專案時無限制佔用安卓記憶體。
-const MAX_BUFFER: usize = 64 * 1024 * 1024;
-const MAX_POOL: usize = 256 * 1024 * 1024;
+const MAX_BUFFER: usize = 8 * 1024 * 1024;
+const MAX_POOL: usize = 32 * 1024 * 1024;
 const MAX_SESSIONS: usize = 2;
 const MAX_SIDE: usize = 2048;
-const RASTER_BUDGET: usize = 128 * 1024 * 1024;
+const RASTER_BUDGET: usize = 16 * 1024 * 1024;
 struct Buffer {
     bytes: Box<[u8]>,
     kind: u32,
@@ -327,7 +325,7 @@ fn encode_mobile(doc: &Document) -> Result<Vec<u8>, String> {
         return Err("Project exceeds the tablet preview save budget".into());
     }
     // Never publish a project that this same preview cannot reopen.
-    formats::decode_project_bounded(&bytes, 32 * 1024 * 1024, RASTER_BUDGET)?;
+    formats::decode_project_bounded(&bytes, 2 * 1024 * 1024, RASTER_BUDGET)?;
     Ok(bytes)
 }
 
@@ -343,7 +341,7 @@ fn document(op: u32, width: u32, height: u32, bytes: &[u8]) -> Result<Document, 
             Document::new(width as usize, height as usize)
         }
         1 => Document::demo(),
-        6 => formats::decode_project_bounded(bytes, 32 * 1024 * 1024, RASTER_BUDGET)?,
+        6 => formats::decode_project_bounded(bytes, 2 * 1024 * 1024, RASTER_BUDGET)?,
         _ => return Err("Unsupported document operation".into()),
     };
     check_document(&doc)?;
