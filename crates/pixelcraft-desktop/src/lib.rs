@@ -998,7 +998,7 @@ impl PixelCraft {
                 BUILTIN_ZH_TW_LANGUAGE.as_bytes(),
             )
             .unwrap_or_default(),
-            status: "Ready. Draw on the canvas, or create a new sprite.".into(),
+            status: "準備完成。請在畫布上繪圖，或建立新的精靈圖。".into(),
             hover: None,
             pending: None,
             new_dialog: false,
@@ -4560,7 +4560,7 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
             {
                 a = Some("play");
             }
-            ui.menu_button("Playback", |ui| {
+            ui.menu_button("播放", |ui| {
                 for (label, command) in [
                     ("Play once", "play-once"),
                     ("Play selection", "play-selection"),
@@ -4633,7 +4633,7 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
                 a = Some("layer")
             }
             if wide {
-                fluent::toggle(ui, &mut self.onion, "Onion skin");
+                fluent::toggle(ui, &mut self.onion, "洋蔥皮");
             }
             self.timeline_tag_controls(ui);
         });
@@ -5150,7 +5150,7 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
         if let Some(layer) = collapse {
             self.toggle_timeline_group(layer);
         }
-        ui.menu_button("Layer & frame actions", |ui| {
+        ui.menu_button("圖層與影格操作", |ui| {
             for (label, command) in [
                 ("Duplicate layer or group", "layer-duplicate"),
                 ("Merge down", "layer-merge"),
@@ -7047,9 +7047,9 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
                 .default_width(560.)
                 .show(ctx, |ui| {
                     ui.label(
-                        "Install themes, palettes, shortcuts, languages and dithering matrices.",
+                        "安裝主題、調色盤、快捷鍵、語言與抖動矩陣。",
                     );
-                    ui.collapsing("Aseprite compatibility", |ui| {
+                    ui.collapsing("Aseprite 相容性", |ui| {
                         egui::ScrollArea::vertical()
                             .max_height(260.)
                             .show(ui, |ui| {
@@ -7058,8 +7058,8 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
                     });
                     ui.horizontal_wrapped(|ui| {
                         for (label, id) in [
-                            ("Install package…", "install-extension"),
-                            ("Install folder…", "install-folder"),
+                            ("安裝套件…", "install-extension"),
+                            ("安裝資料夾…", "install-folder"),
                         ] {
                             if ui
                                 .add_enabled_ui(true, |ui| ui.pc_button(label))
@@ -7072,7 +7072,7 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
                     });
                     ui.separator();
                     if let Some(manager) = &self.extension_manager {
-                        ui.small(format!("Storage: {}", manager.root.display()));
+                        ui.small(format!("儲存位置：{}", manager.root.display()));
                         match manager.list() {
                             Ok(packages) => {
                                 if packages.is_empty() {
@@ -7095,7 +7095,7 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
                                         {
                                             change = Some((p.id.clone(), Some(enabled)));
                                         }
-                                        if ui.pc_small_button("Uninstall").clicked() {
+                                        if ui.pc_small_button("解除安裝").clicked() {
                                             change = Some((p.id.clone(), None));
                                         }
                                     });
@@ -7121,7 +7121,7 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
                                         }
                                         for a in &p.manifest.contributes.languages {
                                             if ui
-                                                .pc_button(format!("Use language: {}", a.id))
+                                                .pc_button(format!("使用語言：{}", a.id))
                                                 .clicked()
                                             {
                                                 asset = Some(("language", p.id.clone(), a.clone()));
