@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'editor_controller.dart';
+import 'l10n/zh_tw.dart';
 import 'widgets/color_dialog.dart';
 import 'widgets/document_tools.dart';
 import 'widgets/pixel_canvas.dart';
@@ -16,7 +17,93 @@ import 'widgets/editor_keyboard.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+    debugPrint('[PixelCraft FlutterError] ${details.exceptionAsString()}');
+    if (details.stack != null) debugPrintStack(stackTrace: details.stack);
+  };
   runApp(const PixelCraftApp());
+}
+
+class _NewDocumentDialog extends StatefulWidget {
+  const _NewDocumentDialog();
+
+  @override
+  State<_NewDocumentDialog> createState() => _NewDocumentDialogState();
+}
+
+class _NewDocumentDialogState extends State<_NewDocumentDialog> {
+  final width = TextEditingController(text: '64');
+  final height = TextEditingController(text: '64');
+
+  bool get valid {
+    final w = int.tryParse(width.text.trim());
+    final h = int.tryParse(height.text.trim());
+    return w != null && h != null && w >= 1 && w <= 2048 && h >= 1 && h <= 2048;
+  }
+
+  @override
+  void dispose() {
+    width.dispose();
+    height.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('新增精靈圖'),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text('寬度與高度皆可分別設定（1–2048 px）。'),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: width,
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                onChanged: (_) => setState(() {}),
+                decoration: const InputDecoration(
+                  labelText: '寬度（1–2048）',
+                  suffixText: 'px',
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: TextField(
+                controller: height,
+                keyboardType: TextInputType.number,
+                onChanged: (_) => setState(() {}),
+                decoration: const InputDecoration(
+                  labelText: '高度（1–2048）',
+                  suffixText: 'px',
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('取消'),
+      ),
+      FilledButton(
+        onPressed: valid
+            ? () => Navigator.pop(context, (
+                int.parse(width.text.trim()),
+                int.parse(height.text.trim()),
+              ))
+            : null,
+        child: const Text('建立'),
+      ),
+    ],
+  );
 }
 
 class PixelCraftApp extends StatefulWidget {
@@ -43,6 +130,7 @@ class _PixelCraftAppState extends State<PixelCraftApp>
       unawaited(editor.pause());
     } else {
       editor.resume();
+      unawaited(editor.refreshSavedProjectAvailability());
     }
   }
 
@@ -58,7 +146,7 @@ class _PixelCraftAppState extends State<PixelCraftApp>
     value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
     child: MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'PixelCraft',
+      title: ZhTw.appName,
       theme: ThemeData(
         useMaterial3: true,
         brightness: dark ? Brightness.dark : Brightness.light,
@@ -99,24 +187,72 @@ class EditorScreen extends StatelessWidget {
         await showDialog<bool>(
           context: c,
           builder: (c) => AlertDialog(
-            title: const Text('Keep your changes?'),
-            content: const Text(
-              'Save your artwork before opening another canvas.',
-            ),
+            title: const Text('保留變更嗎？'),
+            content: const Text('開啟其他畫布前，請先儲存作品。'),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(c, false),
-                child: const Text('Keep editing'),
+                child: const Text('繼續編輯'),
               ),
               TextButton(
                 onPressed: () => Navigator.pop(c, true),
-                child: const Text('Discard changes'),
+                child: const Text('捨棄變更'),
               ),
             ],
           ),
         ) ??
         false;
     return discard && await editor.discardRecovery();
+  }
+
+  Future<void> _newCustomDocument(BuildContext context) async {
+    final values = await showDialog<(int, int)>(
+      context: context,
+      builder: (_) => const _NewDocumentDialog(),
+    );
+    if (values == null || !context.mounted) return;
+    final w = values.$1;
+    final h = values.$2;
+    await editor.newDocument(width: w, height: h);
+  }
+
+  Future<void> _openRecentProjects(BuildContext context) async {
+    final projects = await editor.recentProjects();
+    if (!context.mounted) return;
+    if (projects.isEmpty) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('目前沒有最近儲存的專案。')));
+      return;
+    }
+    final selected = await showModalBottomSheet<Map<String, dynamic>>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            const ListTile(title: Text('最近儲存的專案')),
+            for (final project in projects)
+              ListTile(
+                leading: const Icon(Icons.history),
+                title: Text(project['name'] as String? ?? '未命名'),
+                subtitle: Text('${project['width']} × ${project['height']}'),
+                onTap: () => Navigator.pop(sheetContext, project),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (selected == null || !context.mounted) return;
+    final key = selected['key'] as String;
+    try {
+      await editor.openSaved(key, name: selected['name'] as String?);
+    } catch (error) {
+      await editor.removeRecent(key);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('無法開啟專案，已從最近清單移除；目前檔案未變更。')));
+    }
   }
 
   void _inspect(BuildContext c) => showModalBottomSheet<void>(
@@ -186,7 +322,7 @@ class EditorScreen extends StatelessWidget {
                             const SizedBox(width: 8),
                             const Expanded(
                               child: Text(
-                                'PixelCraft',
+                                'PixelCraft 中文版',
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 19,
@@ -195,14 +331,14 @@ class EditorScreen extends StatelessWidget {
                               ),
                             ),
                             IconButton(
-                              tooltip: 'Undo',
+                              tooltip: '復原',
                               onPressed: editor.canUndo
                                   ? () => editor.command(3)
                                   : null,
                               icon: const Icon(Icons.undo_rounded),
                             ),
                             IconButton(
-                              tooltip: 'Redo',
+                              tooltip: '重做',
                               onPressed: editor.canRedo
                                   ? () => editor.command(4)
                                   : null,
@@ -211,7 +347,7 @@ class EditorScreen extends StatelessWidget {
                             if (compact)
                               IconButton(
                                 key: const Key('save'),
-                                tooltip: 'Save',
+                                tooltip: '儲存',
                                 onPressed: available
                                     ? () => editor.save()
                                     : null,
@@ -224,11 +360,11 @@ class EditorScreen extends StatelessWidget {
                                     ? () => editor.save()
                                     : null,
                                 icon: const Icon(Icons.save_outlined, size: 19),
-                                label: const Text('Save'),
+                                label: const Text('儲存'),
                               ),
                             if (!compact)
                               IconButton(
-                                tooltip: 'Zen drawing mode',
+                                tooltip: '專注繪圖模式',
                                 onPressed: available
                                     ? () => editor.setZen(true)
                                     : null,
@@ -236,12 +372,12 @@ class EditorScreen extends StatelessWidget {
                               ),
                             if (!compact)
                               IconButton(
-                                tooltip: 'Change appearance',
+                                tooltip: '變更外觀',
                                 onPressed: toggleTheme,
                                 icon: const Icon(Icons.brightness_6_outlined),
                               ),
                             PopupMenuButton<String>(
-                              tooltip: 'File actions',
+                              tooltip: '檔案操作',
                               onSelected: (action) async {
                                 if (action == 'privacy') {
                                   await openPrivacyPolicy(context);
@@ -270,57 +406,41 @@ class EditorScreen extends StatelessWidget {
                                 if (!await _discard(context)) return;
                                 switch (action) {
                                   case 'new':
-                                    await editor.newDocument();
+                                    await _newCustomDocument(context);
                                   case 'demo':
                                     await editor.newDocument(demo: true);
                                   case 'open':
                                     await editor.open(picker: true);
                                   case 'reopen':
-                                    await editor.open();
+                                    await _openRecentProjects(context);
                                 }
                               },
                               itemBuilder: (_) => [
                                 for (final entry in [
-                                  ('zen', 'Zen drawing mode', Icons.fullscreen),
-                                  (
-                                    'export',
-                                    'Export & share…',
-                                    Icons.ios_share,
-                                  ),
-                                  ('advanced', 'Document tools…', Icons.tune),
-                                  (
-                                    'new',
-                                    'New 64 × 64 sprite',
-                                    Icons.note_add_outlined,
-                                  ),
+                                  ('zen', '專注繪圖模式', Icons.fullscreen),
+                                  ('export', '匯出與分享…', Icons.ios_share),
+                                  ('advanced', '文件工具…', Icons.tune),
+                                  ('new', '新增精靈圖…', Icons.note_add_outlined),
                                   (
                                     'open',
-                                    'Open sprite or image…',
+                                    '開啟精靈圖或影像…',
                                     Icons.folder_open_outlined,
                                   ),
                                   (
                                     'reopen',
-                                    'Reopen saved project',
+                                    '重新開啟已儲存的專案',
                                     Icons.history_rounded,
                                   ),
-                                  (
-                                    'copy',
-                                    'Save a copy…',
-                                    Icons.file_upload_outlined,
-                                  ),
-                                  (
-                                    'demo',
-                                    'Open demo artwork',
-                                    Icons.landscape_outlined,
-                                  ),
+                                  ('copy', '另存副本…', Icons.file_upload_outlined),
+                                  ('demo', '開啟示範作品', Icons.landscape_outlined),
                                   (
                                     'theme',
-                                    'Change appearance',
+                                    '變更外觀',
                                     Icons.brightness_6_outlined,
                                   ),
                                   (
                                     'privacy',
-                                    'Privacy policy',
+                                    '隱私權政策',
                                     Icons.privacy_tip_outlined,
                                   ),
                                 ])
@@ -345,13 +465,11 @@ class EditorScreen extends StatelessWidget {
                       ),
                       if (editor.importing)
                         MaterialBanner(
-                          content: const Text(
-                            'Preparing import. Your current artwork stays open until it is ready.',
-                          ),
+                          content: const Text('正在準備匯入。完成前會保持目前作品開啟。'),
                           actions: [
                             TextButton(
                               onPressed: editor.cancelImport,
-                              child: const Text('Cancel import'),
+                              child: const Text('取消匯入'),
                             ),
                           ],
                         ),
@@ -366,7 +484,7 @@ class EditorScreen extends StatelessWidget {
                                   ? null
                                   : () =>
                                         editor.resolveRecovery(restore: false),
-                              child: const Text('Discard recovery'),
+                              child: const Text('捨棄復原內容'),
                             ),
                             FilledButton(
                               onPressed:
@@ -374,7 +492,7 @@ class EditorScreen extends StatelessWidget {
                                       !editor.canRestoreRecovery)
                                   ? null
                                   : () => editor.resolveRecovery(restore: true),
-                              child: const Text('Recover artwork'),
+                              child: const Text('復原作品'),
                             ),
                           ],
                         ),
@@ -394,7 +512,7 @@ class EditorScreen extends StatelessWidget {
                               children: [
                                 Expanded(child: Text(editor.error!)),
                                 IconButton(
-                                  tooltip: 'Dismiss message',
+                                  tooltip: '關閉訊息',
                                   onPressed: editor.dismissError,
                                   icon: const Icon(Icons.close),
                                 ),
@@ -432,7 +550,7 @@ class EditorScreen extends StatelessWidget {
                                             const SizedBox(width: 8),
                                             Expanded(
                                               child: Text(
-                                                '${editor.title}${editor.dirty ? ' •' : ''}',
+                                                editor.displayTitle,
                                                 overflow: TextOverflow.ellipsis,
                                               ),
                                             ),
@@ -445,7 +563,7 @@ class EditorScreen extends StatelessWidget {
                                               ),
                                             if (!wide)
                                               IconButton(
-                                                tooltip: 'Colors and layers',
+                                                tooltip: '色彩與圖層',
                                                 onPressed: () =>
                                                     _inspect(context),
                                                 icon: Icon(
@@ -454,7 +572,7 @@ class EditorScreen extends StatelessWidget {
                                                 ),
                                               ),
                                             PopupMenuButton<int>(
-                                              tooltip: 'Brush size',
+                                              tooltip: '筆刷大小',
                                               initialValue: editor.brush,
                                               onSelected: editor.setBrush,
                                               itemBuilder: (_) =>
@@ -524,7 +642,9 @@ class EditorScreen extends StatelessWidget {
                                             vertical: 3,
                                           ),
                                           child: IconButton.filledTonal(
-                                            tooltip: tool.$2,
+                                            tooltip: ZenEditor.toolLabel(
+                                              tool.$2,
+                                            ),
                                             isSelected: editor.tool == tool.$2,
                                             style: IconButton.styleFrom(
                                               backgroundColor:
@@ -542,7 +662,7 @@ class EditorScreen extends StatelessWidget {
                                           ),
                                         ),
                                       IconButton(
-                                        tooltip: 'Selection options',
+                                        tooltip: '選取選項',
                                         onPressed: available
                                             ? () => showDocumentTools(
                                                 context,
@@ -584,7 +704,7 @@ class EditorScreen extends StatelessWidget {
                             ),
                             if (!compact)
                               Text(
-                                'Pinch to zoom • Two fingers to pan',
+                                '捏合縮放 • 兩指平移',
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
                           ],
@@ -627,7 +747,7 @@ class Inspector extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Colors', style: Theme.of(context).textTheme.titleSmall),
+                Text('色彩', style: Theme.of(context).textTheme.titleSmall),
                 const SizedBox(height: 14),
                 Row(
                   children: [
@@ -714,14 +834,14 @@ class Inspector extends StatelessWidget {
                           }
                         },
                   icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Add color'),
+                  label: const Text('新增色彩'),
                 ),
                 if (editor.namedColors.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: DropdownButton<int>(
                       isExpanded: true,
-                      hint: const Text('Saved colors'),
+                      hint: const Text('已儲存色彩'),
                       value:
                           editor.namedColors.indexWhere(
                                 (c) => c.$2 == editor.color,
@@ -758,7 +878,7 @@ class Inspector extends StatelessWidget {
                           context: context,
                           builder: (c) => StatefulBuilder(
                             builder: (c, update) => AlertDialog(
-                              title: const Text('Brush and shapes'),
+                              title: const Text('筆刷與形狀'),
                               scrollable: true,
                               content: SizedBox(
                                 width: 280,
@@ -768,7 +888,7 @@ class Inspector extends StatelessWidget {
                                     DropdownButtonFormField<int>(
                                       initialValue: editor.brushShape,
                                       decoration: const InputDecoration(
-                                        labelText: 'Brush shape',
+                                        labelText: '筆刷形狀',
                                       ),
                                       items: [
                                         for (final e in [
@@ -791,7 +911,7 @@ class Inspector extends StatelessWidget {
                                       },
                                     ),
                                     SwitchListTile(
-                                      title: const Text('Stylus pressure'),
+                                      title: const Text('觸控筆壓力'),
                                       subtitle: const Text(
                                         'Vary brush size with pressure. Off keeps crisp, constant pixel sizes.',
                                       ),
@@ -802,7 +922,7 @@ class Inspector extends StatelessWidget {
                                       },
                                     ),
                                     SwitchListTile(
-                                      title: const Text('Filled shapes'),
+                                      title: const Text('填滿形狀'),
                                       value: editor.filled,
                                       onChanged: (v) {
                                         editor.setFilled(v);
@@ -815,23 +935,23 @@ class Inspector extends StatelessWidget {
                               actions: [
                                 TextButton(
                                   onPressed: () => Navigator.pop(c),
-                                  child: const Text('Done'),
+                                  child: const Text('完成'),
                                 ),
                               ],
                             ),
                           ),
                         ),
                   icon: const Icon(Icons.tune, size: 18),
-                  label: const Text('Brush options'),
+                  label: const Text('筆刷選項'),
                 ),
                 TextButton.icon(
                   onPressed: editor.ready && !editor.busy && !editor.drawing
                       ? () => showDocumentTools(context, editor)
                       : null,
                   icon: const Icon(Icons.layers_outlined, size: 18),
-                  label: const Text('Layers…'),
+                  label: const Text('圖層…'),
                 ),
-                Text('Layers', style: Theme.of(context).textTheme.titleSmall),
+                Text('圖層', style: Theme.of(context).textTheme.titleSmall),
                 const SizedBox(height: 8),
                 for (final layer
                     in (editor.state['layers'] as List? ?? []).asMap().entries)
@@ -885,7 +1005,7 @@ class Inspector extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
                 child: Text(
-                  'Preview',
+                  '預覽',
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
               ),

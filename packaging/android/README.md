@@ -1,7 +1,7 @@
 # Android production identity and signing
 
-Publisher: **AstralHive**. Production application ID: **`om.astralhive.pixelcraft`**.
-Debug builds use **`om.astralhive.pixelcraft.debug`** and a debug certificate; they
+Publisher: **UlinRei**. Production application ID: **`com.ulinrei.pixelcraft.zhtw`**.
+Debug builds use **`com.ulinrei.pixelcraft.zhtw.debug`** and a debug certificate; they
 can coexist with the production app. Older `.preview` installations remain
 separate. Export projects before moving between these application IDs.
 

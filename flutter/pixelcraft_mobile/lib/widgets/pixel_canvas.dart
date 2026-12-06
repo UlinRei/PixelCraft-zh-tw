@@ -260,7 +260,7 @@ class _PixelCanvasState extends State<PixelCanvas> {
                   top: 12,
                   left: 14,
                   child: Text(
-                    '${editor.width} × ${editor.height} px  /  ${editor.state['mode'] ?? 'RGBA'}',
+                    '${editor.width} × ${editor.height} px  /  ${((editor.state['mode'] as String?) ?? 'RGBA') == 'Rgba' ? 'RGBA' : editor.state['mode'] ?? 'RGBA'}',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),
@@ -275,7 +275,7 @@ class _PixelCanvasState extends State<PixelCanvas> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
-                          tooltip: 'Pixel grid',
+                          tooltip: '像素格線',
                           isSelected: grid,
                           onPressed: editor.togglePixelGrid,
                           icon: const Icon(Icons.grid_4x4, size: 20),
@@ -283,7 +283,7 @@ class _PixelCanvasState extends State<PixelCanvas> {
                         TextButton.icon(
                           onPressed: () => fit(size),
                           icon: const Icon(Icons.fit_screen, size: 20),
-                          label: const Text('Fit'),
+                          label: const Text('符合畫布'),
                         ),
                       ],
                     ),

@@ -15,7 +15,7 @@ if (gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = tr
 }
 
 android {
-    namespace = "om.astralhive.pixelcraft"
+    namespace = "com.ulinrei.pixelcraft.zhtw"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -25,7 +25,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "om.astralhive.pixelcraft"
+        applicationId = "com.ulinrei.pixelcraft.zhtw"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 24
@@ -71,6 +71,7 @@ flutter {
 
 val buildPixelCraftRust by tasks.registering(Exec::class) {
     workingDir(rootDir.resolve("../../.."))
-    commandLine("python3", "checks/build-android-rust.py")
+    val python = System.getenv("PYTHON") ?: if (System.getProperty("os.name").startsWith("Windows")) "python" else "python3"
+    commandLine(python, "checks/build-android-rust.py")
 }
 tasks.named("preBuild") { dependsOn(buildPixelCraftRust) }

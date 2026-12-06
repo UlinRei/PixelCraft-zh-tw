@@ -42,11 +42,11 @@ class _TextPromptState extends State<_TextPrompt> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
+        child: const Text('取消'),
       ),
       FilledButton(
         onPressed: () => Navigator.pop(context, value.text),
-        child: const Text('Apply'),
+        child: const Text('套用'),
       ),
     ],
   );
@@ -112,7 +112,7 @@ class DocumentPanel extends StatelessWidget {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Close panel',
+                    tooltip: '關閉面板',
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(Icons.close),
                   ),
@@ -143,14 +143,14 @@ class DocumentPanel extends StatelessWidget {
                                 ? () => e.addLayer()
                                 : null,
                             icon: const Icon(Icons.add),
-                            label: const Text('Add layer'),
+                            label: const Text('新增圖層'),
                           ),
                           OutlinedButton.icon(
                             onPressed: enabled && layers.length < 32
                                 ? () => e.addLayer(group: true)
                                 : null,
                             icon: const Icon(Icons.create_new_folder_outlined),
-                            label: const Text('Add group'),
+                            label: const Text('新增群組'),
                           ),
                         ],
                       ),
@@ -160,8 +160,8 @@ class DocumentPanel extends StatelessWidget {
                   ],
                   if (section == 1) ...[
                     SwitchListTile(
-                      title: const Text('Onion skin'),
-                      subtitle: const Text('Adjacent frames on canvas'),
+                      title: const Text('洋蔥皮'),
+                      subtitle: const Text('在畫布上顯示相鄰影格'),
                       value: e.onionSkin,
                       onChanged: enabled ? (v) => e.setOnionSkin(v) : null,
                     ),
@@ -575,7 +575,7 @@ class _LayerPropertiesState extends State<_LayerProperties> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: const Text('取消'),
         ),
         FilledButton(
           onPressed: widget.editor.busy || widget.editor.drawing
@@ -593,7 +593,7 @@ class _LayerPropertiesState extends State<_LayerProperties> {
                     Navigator.pop(context);
                   }
                 },
-          child: const Text('Apply'),
+          child: const Text('套用'),
         ),
       ],
     ),

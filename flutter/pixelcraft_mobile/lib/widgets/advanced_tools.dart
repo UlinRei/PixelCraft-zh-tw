@@ -29,25 +29,20 @@ class AdvancedTools extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
           children: [
-            Text(
-              'Document tools',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
+            Text('文件工具', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 16),
             Text(
-              'Color mode: ${e.state['mode'] ?? 'Rgb'}',
+              '色彩模式：${e.state['mode'] ?? 'RGB'}',
               style: Theme.of(context).textTheme.titleMedium,
             ),
-            const Text(
-              'Conversion uses the shared editor engine and can be undone.',
-            ),
+            const Text('轉換使用共用編輯引擎，且可復原。'),
             Wrap(
               spacing: 8,
               children: [
                 for (final item in [
                   ('RGB', 'convert-rgb'),
-                  ('Grayscale', 'convert-grayscale'),
-                  ('Indexed', 'convert-indexed'),
+                  ('灰階', 'convert-grayscale'),
+                  ('索引色彩', 'convert-indexed'),
                 ])
                   OutlinedButton(
                     onPressed: enabled
@@ -60,27 +55,27 @@ class AdvancedTools extends StatelessWidget {
               ],
             ),
             const Divider(height: 32),
-            Text('Tilemaps', style: Theme.of(context).textTheme.titleMedium),
+            Text('圖塊地圖', style: Theme.of(context).textTheme.titleMedium),
             const Text(
-              'Create tiles from this frame. Original layers are retained, hidden underneath the new tile layer. Use Pencil to tap cells and stamp the chosen tile; Eraser stamps an empty cell.',
+              '從此影格建立圖塊。原有圖層會保留並隱藏在新的圖塊圖層下方。使用鉛筆點選格子來蓋印選取的圖塊；橡皮擦會蓋印空白格。',
             ),
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.grid_view_outlined),
-              title: const Text('Create tileset from frame…'),
+              title: const Text('從影格建立圖塊集…'),
               enabled: enabled,
               onTap: enabled
                   ? () async {
                       final w = await askText(
                         context,
-                        'Tile width (1–64 pixels)',
+                        '圖塊寬度（1–64 像素）',
                         '8',
                         number: true,
                       );
                       if (w == null || !context.mounted) return;
                       final h = await askText(
                         context,
-                        'Tile height (1–64 pixels)',
+                        '圖塊高度（1–64 像素）',
                         '8',
                         number: true,
                       );
@@ -110,7 +105,7 @@ class AdvancedTools extends StatelessWidget {
                 title: Text(
                   '${set['name']} · ${set['width']} × ${set['height']}',
                 ),
-                subtitle: Text('${set['count']} tiles'),
+                subtitle: Text('${set['count']} 個圖塊'),
                 initiallyExpanded: e.activeTileset == set['index'],
                 children: [
                   Padding(
@@ -121,7 +116,7 @@ class AdvancedTools extends StatelessWidget {
                       children: [
                         for (var i = 0; i <= (set['count'] as int); i++)
                           ChoiceChip(
-                            label: Text(i == 0 ? 'Empty' : '$i'),
+                            label: Text(i == 0 ? '空白' : '$i'),
                             selected:
                                 e.activeTileset == set['index'] &&
                                 e.selectedTile == i,
@@ -136,17 +131,14 @@ class AdvancedTools extends StatelessWidget {
                 ],
               ),
             const Divider(height: 32),
-            Text(
-              'Embedded references',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
+            Text('嵌入式參考圖', style: Theme.of(context).textTheme.titleMedium),
             const Text(
-              'References guide drawing and stay in .pixel projects; normal artwork exports leave them out. PNG imports use the mobile canvas limits.',
+              '參考圖可輔助繪圖，並會保留在 .pixel 專案中；一般作品匯出時不會包含參考圖。PNG 匯入會遵守行動版畫布限制。',
             ),
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.add_photo_alternate_outlined),
-              title: const Text('Add PNG reference…'),
+              title: const Text('新增 PNG 參考圖…'),
               enabled: enabled && refs.length < 4,
               onTap: enabled && refs.length < 4
                   ? () => e.importReference()
@@ -157,7 +149,7 @@ class AdvancedTools extends StatelessWidget {
                 contentPadding: EdgeInsets.zero,
                 title: Text('${ref.value['name']}'),
                 subtitle: Text(
-                  '${ref.value['width']} × ${ref.value['height']} · ${ref.value['visible'] == true ? 'Visible' : 'Hidden'}',
+                  '${ref.value['width']} × ${ref.value['height']} · ${ref.value['visible'] == true ? '可見' : '隱藏'}',
                 ),
                 leading: ref.key < e.referenceImages.length
                     ? SizedBox(

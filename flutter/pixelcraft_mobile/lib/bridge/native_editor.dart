@@ -4,6 +4,8 @@ import 'dart:ffi';
 import 'dart:isolate';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
+
 /// Owns all FFI calls and borrowed memory on one serialized worker isolate.
 class NativeEditor {
   Isolate? _isolate;
@@ -232,6 +234,10 @@ void _worker(List<Object> init) {
       }
       parent.send(result);
     } catch (error) {
+      debugPrint(
+        '[PixelCraft Native] ${command['action']} op=${command['op']} '
+        'a=${command['a']} b=${command['b']} failed: $error',
+      );
       if (command['action'] == 'stroke' && session != 0) {
         try {
           native.stroke(session, 3, 0, 0, 1);
@@ -302,7 +308,7 @@ class _Bindings {
     try {
       final type = kind(id);
       final size = length(id);
-      if (size > 8 * 1024 * 1024 || data(id) == nullptr) {
+      if (size > 64 * 1024 * 1024 || data(id) == nullptr) {
         throw StateError('Invalid editor buffer');
       }
       final bytes = Uint8List.fromList(data(id).asTypedList(size));

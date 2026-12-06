@@ -46,10 +46,12 @@ class EditorController extends ChangeNotifier {
   bool get onionSkin => native.onion;
   final canvasUpdates = ValueNotifier<int>(0);
   bool get loadingFile => _initializing || _fileBusy;
-  String status = 'Opening your canvas…';
+  String status = '正在開啟畫布…';
   String? error;
-  String title = 'Moonlit garden';
+  String title = '月光花園';
   String? savedKey;
+  bool demoDocument = true;
+  bool savedProjectAvailable = true;
   bool _fileBusy = false;
   bool playing = false;
   bool _startingPlayback = false;
@@ -193,6 +195,8 @@ class EditorController extends ChangeNotifier {
   int get width => (state['width'] as num?)?.toInt() ?? 48;
   int get height => (state['height'] as num?)?.toInt() ?? 48;
   bool get dirty => state['dirty'] == true;
+  String get displayTitle =>
+      '$title${dirty || (!demoDocument && (savedKey == null || !savedProjectAvailable)) ? '*' : ''}';
   bool get ready => state.isNotEmpty && image != null;
   bool get canUndo =>
       ready && !busy && !drawing && (state['undo'] as num).toInt() > 0;
@@ -223,7 +227,7 @@ class EditorController extends ChangeNotifier {
       _notify();
     } catch (e) {
       error = e.toString();
-      status = 'Could not open the editor';
+      status = '無法開啟編輯器';
       _notify();
     } finally {
       _initializing = false;
@@ -370,7 +374,7 @@ class EditorController extends ChangeNotifier {
       () => native.send('request', op: operation, a: a, b: b, input: input),
     );
     if (result != null) {
-      status = 'Ready to draw';
+      status = '準備繪圖';
       _scheduleRecovery();
     }
     _notify();
@@ -562,7 +566,7 @@ class EditorController extends ChangeNotifier {
     _timer?.cancel();
     _points.clear();
     await _enqueue(() => native.send('stroke', phase: 3));
-    status = 'Ready to draw';
+    status = '準備繪圖';
     _notify();
   }
 
@@ -653,7 +657,7 @@ class EditorController extends ChangeNotifier {
     await edits([
       {
         'op': group ? 'add-group' : 'add-layer',
-        'name': group ? 'Group' : 'Layer ${index + 1}',
+        'name': group ? '群組' : '圖層 ${index + 1}',
       },
     ]);
     if (error == null) await command(10, a: index);
@@ -689,7 +693,11 @@ class EditorController extends ChangeNotifier {
     }
   }
 
-  Future<void> newDocument({bool demo = false}) async {
+  Future<void> newDocument({
+    bool demo = false,
+    int width = 64,
+    int height = 64,
+  }) async {
     if (_initializing ||
         _fileBusy ||
         _pendingActions > 0 ||
@@ -702,15 +710,20 @@ class EditorController extends ChangeNotifier {
     _notify();
     try {
       final result = await _enqueue(
-        () => native.send('request', op: demo ? 1 : 0, a: 64, b: 64),
+        () => native.send('request', op: demo ? 1 : 0, a: width, b: height),
       );
       if (result != null) {
         savedKey = null;
-        title = demo ? 'Moonlit garden' : 'Untitled';
+        demoDocument = demo;
+        savedProjectAvailable = false;
+        title = demo ? '月光花園' : '未命名';
         documentGeneration++;
         status = 'New canvas ready';
         _scheduleRecovery();
       }
+    } catch (e) {
+      debugPrint('[PixelCraft UI] 建立畫布 ${width}×$height 失敗：$e');
+      rethrow;
     } finally {
       busy = false;
       _scheduleRecovery();
@@ -735,20 +748,48 @@ class EditorController extends ChangeNotifier {
           'bytes': bytes,
         });
         if (saved != true) {
-          status = 'Save cancelled';
+          status = '已取消儲存';
           return;
         }
+      } else if (savedKey == null) {
+        final chosen = await storage.invokeMapMethod<String, dynamic>(
+          'saveProject',
+          {'bytes': bytes, 'name': '$title.pixel'},
+        );
+        final uri = chosen?['uri'] as String?;
+        if (uri == null || uri.isEmpty) {
+          status = '已取消儲存';
+          return;
+        }
+        savedKey = 'content:$uri';
+        demoDocument = false;
+        savedProjectAvailable = true;
+        final chosenName = chosen?['name'] as String?;
+        if (chosenName != null && chosenName.isNotEmpty) {
+          title = chosenName.replaceFirst(RegExp(r'\.pixel$'), '');
+        }
+        await storage.invokeMethod<void>('rememberRecent', {
+          'key': savedKey,
+          'name': title,
+          'width': width,
+          'height': height,
+        });
       } else {
         savedKey = await storage.invokeMethod<String>('save', {
           'bytes': bytes,
           'key': savedKey,
+          'name': title,
+          'width': width,
+          'height': height,
         });
+        demoDocument = false;
+        savedProjectAvailable = true;
       }
       final ack = await _enqueue(
         () => native.send('request', op: 12, a: revision),
       );
       if (ack != null) {
-        status = copy ? 'Copy saved' : 'Saved on this tablet';
+        status = copy ? '副本已儲存' : '已儲存至此平板';
         await recovery.clear();
         _lastRecoveryIdentity = null;
       }
@@ -759,6 +800,47 @@ class EditorController extends ChangeNotifier {
       busy = false;
       _notify();
     }
+  }
+
+  Future<List<Map<String, dynamic>>> recentProjects() async {
+    final values = await storage.invokeListMethod<dynamic>('recentProjects');
+    return [
+      for (final value in values ?? <dynamic>[])
+        Map<String, dynamic>.from(value as Map),
+    ];
+  }
+
+  Future<void> openSaved(String key, {String? name}) async {
+    // 開啟失敗時保留目前畫布與標題，不要先把畫面切換成失效項目的檔名。
+    final previousTitle = title;
+    final previousSavedKey = savedKey;
+    final previousDemoDocument = demoDocument;
+    final previousAvailability = savedProjectAvailable;
+    if (name != null && name.isNotEmpty) title = name;
+    savedKey = key;
+    savedProjectAvailable = true;
+    await open();
+    if (error != null) {
+      title = previousTitle;
+      savedKey = previousSavedKey;
+      demoDocument = previousDemoDocument;
+      savedProjectAvailable = previousAvailability;
+      _notify();
+      throw StateError(error!);
+    }
+  }
+
+  Future<void> removeRecent(String key) =>
+      storage.invokeMethod<void>('removeRecent', {'key': key});
+
+  Future<void> refreshSavedProjectAvailability() async {
+    if (savedKey == null || demoDocument) return;
+    savedProjectAvailable =
+        await storage.invokeMethod<bool>('savedProjectAvailable', {
+          'key': savedKey,
+        }) ??
+        false;
+    _notify();
   }
 
   Future<void> open({bool picker = false}) async {
@@ -773,7 +855,7 @@ class EditorController extends ChangeNotifier {
     busy = true;
     importing = true;
     final generation = ++_importGeneration;
-    status = 'Opening…';
+    status = '正在開啟…';
     _notify();
     try {
       final loaded = await storage.invokeMapMethod<String, dynamic>(
@@ -781,7 +863,7 @@ class EditorController extends ChangeNotifier {
         {'key': savedKey},
       );
       if (loaded == null || generation != _importGeneration) {
-        status = 'Open cancelled';
+        status = '已取消開啟';
         return;
       }
       final bytes = loaded['bytes'] as Uint8List;
@@ -798,7 +880,7 @@ class EditorController extends ChangeNotifier {
         final failure = error;
         await _enqueue(() => native.send('request', op: 30));
         error = failure ?? error;
-        if (generation != _importGeneration) status = 'Open cancelled';
+        if (generation != _importGeneration) status = '已取消開啟';
         return;
       }
       // Commit is the short atomic boundary; cancellation is offered while preparing.
@@ -809,19 +891,26 @@ class EditorController extends ChangeNotifier {
       );
       if (result != null) {
         savedKey = loaded['key'] as String?;
+        demoDocument = false;
+        savedProjectAvailable = true;
         final name = loaded['name'] as String?;
         title = picker
             ? (name == null
-                  ? 'Imported sprite'
+                  ? '已匯入精靈圖'
                   : name.substring(0, math.min(128, name.length)))
-            : 'Saved sprite';
+            : title;
         documentGeneration++;
-        status = 'Project reopened';
+        status = '專案已重新開啟';
         _scheduleRecovery();
       }
     } catch (e) {
-      error = 'Could not open: $e';
-      status = 'Your current canvas is unchanged';
+      final detail = e.toString();
+      final missing =
+          detail.contains('ENOENT') ||
+          detail.contains('No such file') ||
+          detail.contains('找不到');
+      error = missing ? '無法開啟專案：檔案不存在，可能已被移動或刪除。' : '無法開啟專案，請確認檔案仍可存取。';
+      status = '目前畫布未變更';
     } finally {
       importing = false;
       busy = false;
@@ -1138,7 +1227,7 @@ class EditorController extends ChangeNotifier {
         }
         _lastRecoveryIdentity = identity;
       } catch (e) {
-        error = 'Autosave failed. Use Save to protect your artwork: $e';
+        error = '自動儲存失敗。請使用「儲存」保護作品：$e';
         _notify();
       }
     });
@@ -1166,9 +1255,11 @@ class EditorController extends ChangeNotifier {
         if (result != null) {
           _recoverable = null;
           savedKey = null;
-          title = 'Recovered sprite';
+          demoDocument = false;
+          savedProjectAvailable = false;
+          title = '復原的精靈圖';
           documentGeneration++;
-          status = 'Recovered unsaved artwork — Save to keep a project copy';
+          status = '已復原未儲存作品——請儲存以保留專案副本';
         }
       }
     } finally {

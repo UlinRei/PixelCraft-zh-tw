@@ -57,6 +57,9 @@ Phone inspectors appear in sheets rather than squeezing the tablet side panel.
 Colors/Preview remain on the left on wide layouts; Preview stays bottom-left.
 Layer/frame tools are on the timeline; selection actions appear near the canvas.
 Use File actions → Document tools for indexed modes, tilemaps and references.
+Mobile documents support up to 2048 × 2048 pixels per side, subject to the
+native raster and project memory budgets. Larger canvases may be slower on
+older Android devices.
 Optional stylus pressure is in Brush options and is off by default for constant
 pixel sizes. Synthetic/emulator input checks do not validate physical pens.
 

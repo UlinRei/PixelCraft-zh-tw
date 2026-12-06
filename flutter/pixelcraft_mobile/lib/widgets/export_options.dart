@@ -23,32 +23,32 @@ void showExportOptions(BuildContext context, EditorController editor) {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
             children: [
               Text(
-                'Export & share',
+                '匯出與分享',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 12),
                 child: Text(
-                  'Export a copy; your editable project stays open. For a sprite sheet, save PNG first and then JSON to the chosen folder. JSON uses the actual saved PNG name.',
+                  '匯出副本；目前可編輯的專案會保持開啟。精靈圖表請先儲存 PNG，再將 JSON 儲存到同一個資料夾；JSON 會使用實際的 PNG 檔名。',
                 ),
               ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Export location'),
+                title: const Text('匯出位置'),
                 subtitle: Text(
-                  editor.exportFolder ?? 'Ask where to save each file',
+                  editor.exportFolder ?? '每個檔案都詢問儲存位置',
                 ),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton(
-                      tooltip: 'Choose export folder',
+                      tooltip: '選擇匯出資料夾',
                       onPressed: editor.busy ? null : editor.chooseExportFolder,
                       icon: const Icon(Icons.create_new_folder_outlined),
                     ),
                     if (editor.exportFolder != null)
                       IconButton(
-                        tooltip: 'Forget export folder',
+                        tooltip: '忘記匯出資料夾',
                         onPressed: editor.busy
                             ? null
                             : editor.clearExportFolder,
@@ -58,22 +58,22 @@ void showExportOptions(BuildContext context, EditorController editor) {
                 ),
               ),
               for (final entry in [
-                (1, 'PNG image', 'Current frame; full transparency'),
+                (1, 'PNG 圖片', '目前影格；保留完整透明度'),
                 (
                   2,
-                  'Animated GIF',
-                  'All frames; GIF uses 10 ms timing and reduced colors',
+                  'GIF 動畫',
+                  '全部影格；GIF 使用 10 毫秒間隔並降低色彩數量',
                 ),
                 (
                   3,
-                  'Aseprite project',
-                  'Editable supported layers, frames and tags',
+                  'Aseprite 專案',
+                  '可編輯支援的圖層、影格與標籤',
                 ),
-                (4, 'Sprite sheet PNG', 'All frames in fixed cells'),
+                (4, '精靈圖表 PNG', '全部影格，以固定格子排列'),
                 (
                   5,
-                  'Sprite sheet JSON',
-                  'Matching names, bounds, durations and tags',
+                  '精靈圖表 JSON',
+                  '包含對應名稱、邊界、時間與標籤',
                 ),
               ])
                 ListTile(

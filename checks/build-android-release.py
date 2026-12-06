@@ -9,6 +9,7 @@ import re
 import shutil
 import ssl
 import subprocess
+import sys
 
 ROOT = Path(__file__).resolve().parent.parent
 MOBILE = ROOT / 'flutter/pixelcraft_mobile'
@@ -16,7 +17,7 @@ SIGNING_VARIABLES = (
     'PIXELCRAFT_ANDROID_KEYSTORE', 'PIXELCRAFT_ANDROID_STORE_PASSWORD',
     'PIXELCRAFT_ANDROID_KEY_ALIAS', 'PIXELCRAFT_ANDROID_KEY_PASSWORD',
 )
-APPLICATION_ID = 'om.astralhive.pixelcraft'
+APPLICATION_ID = 'com.ulinrei.pixelcraft.zhtw'
 
 
 def require_private(path, label):
@@ -95,16 +96,27 @@ def verify_bundle_signature(bundle, env):
 
 
 def run(command, env, **kwargs):
+    if kwargs.get('text') and 'encoding' not in kwargs:
+        kwargs['encoding'] = 'utf-8'
+        kwargs['errors'] = 'replace'
     return subprocess.run(command, env=env, check=True, **kwargs)
+
+
+def flutter_command():
+    # Windows exposes Flutter as a batch file; subprocess does not resolve it
+    # the same way an interactive PowerShell session resolves `flutter`.
+    return 'flutter.bat' if os.name == 'nt' else 'flutter'
 
 
 def verify(apk, bundle, env, build_name, build_number):
     expected = (ROOT / 'packaging/android/release-certificate.sha256').read_text().strip()
-    sdk = Path(env.get('ANDROID_HOME', Path.home() / 'Android/Sdk'))
+    default_sdk = Path.home() / ('AppData/Local/Android/Sdk' if os.name == 'nt' else 'Android/Sdk')
+    sdk = Path(env.get('ANDROID_HOME', env.get('ANDROID_SDK_ROOT', default_sdk)))
     tools = sdk / 'build-tools/36.0.0'
-    run(['python3', str(ROOT / 'checks/android-ci-apk.py'), str(apk)], env)
+    run([sys.executable, str(ROOT / 'checks/android-ci-apk.py'), str(apk)], env)
     run([str(tools / 'zipalign'), '-c', '-P', '16', '4', str(apk)], env)
-    certs = run([str(tools / 'apksigner'), 'verify', '--verbose', '--print-certs', str(apk)], env, capture_output=True, text=True).stdout
+    apksigner = tools / ('apksigner.bat' if os.name == 'nt' else 'apksigner')
+    certs = run([str(apksigner), 'verify', '--verbose', '--print-certs', str(apk)], env, capture_output=True, text=True).stdout
     fingerprints = re.findall(r'Signer #\d+ certificate SHA-256 digest: ([0-9a-fA-F]+)', certs)
     if fingerprints != [expected]:
         raise ValueError('APK signing certificate does not match the permanent release identity')
@@ -140,7 +152,7 @@ def main():
     for kind in ('apk', 'appbundle'):
         # Flutter must regenerate release-only plugin registration. --no-pub
         # can retain integration_test from a previous debug/test invocation.
-        run(['flutter', 'build', kind, '--release', '--target-platform', 'android-arm64,android-x64', '--build-name', build_name, '--build-number', str(build_number)], env, cwd=MOBILE)
+        run([flutter_command(), 'build', kind, '--release', '--target-platform', 'android-arm64,android-x64', '--build-name', build_name, '--build-number', str(build_number)], env, cwd=MOBILE)
         if (MOBILE / 'pubspec.lock').read_bytes() != lock_before:
             raise ValueError('Flutter changed the locked dependencies during the release build')
     apk = MOBILE / 'build/app/outputs/flutter-apk/app-release.apk'

@@ -16,6 +16,8 @@
 *.keystore
 **/key.properties
 **/signing-credentials.json
+# Local Android signing directory; never commit its contents.
+/private-signing/
 .DS_Store
 Thumbs.db
 

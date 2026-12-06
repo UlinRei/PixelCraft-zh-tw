@@ -15,11 +15,13 @@ mod formats_mobile;
 mod recovery;
 mod selection;
 
-const MAX_BUFFER: usize = 8 * 1024 * 1024;
-const MAX_POOL: usize = 32 * 1024 * 1024;
+// 2048×2048 RGBA 畫布需要較大的原生緩衝區；仍保留明確的總量上限，避免
+// 載入或匯出大型專案時無限制佔用安卓記憶體。
+const MAX_BUFFER: usize = 64 * 1024 * 1024;
+const MAX_POOL: usize = 256 * 1024 * 1024;
 const MAX_SESSIONS: usize = 2;
-const MAX_SIDE: usize = 256;
-const RASTER_BUDGET: usize = 16 * 1024 * 1024;
+const MAX_SIDE: usize = 2048;
+const RASTER_BUDGET: usize = 128 * 1024 * 1024;
 struct Buffer {
     bytes: Box<[u8]>,
     kind: u32,
@@ -325,7 +327,7 @@ fn encode_mobile(doc: &Document) -> Result<Vec<u8>, String> {
         return Err("Project exceeds the tablet preview save budget".into());
     }
     // Never publish a project that this same preview cannot reopen.
-    formats::decode_project_bounded(&bytes, 2 * 1024 * 1024, RASTER_BUDGET)?;
+    formats::decode_project_bounded(&bytes, 32 * 1024 * 1024, RASTER_BUDGET)?;
     Ok(bytes)
 }
 
@@ -335,13 +337,13 @@ fn document(op: u32, width: u32, height: u32, bytes: &[u8]) -> Result<Document, 
             if width == 0 || height == 0 || width as usize > MAX_SIDE || height as usize > MAX_SIDE
             {
                 return Err(
-                    "Choose dimensions from 1 to 256 pixels for this tablet preview".into(),
+                    "Choose dimensions from 1 to 2048 pixels for this tablet preview".into(),
                 );
             }
             Document::new(width as usize, height as usize)
         }
         1 => Document::demo(),
-        6 => formats::decode_project_bounded(bytes, 2 * 1024 * 1024, RASTER_BUDGET)?,
+        6 => formats::decode_project_bounded(bytes, 32 * 1024 * 1024, RASTER_BUDGET)?,
         _ => return Err("Unsupported document operation".into()),
     };
     check_document(&doc)?;
@@ -356,7 +358,7 @@ fn check_document(doc: &Document) -> Result<(), String> {
         || doc.stored_pixels() > RASTER_BUDGET / 4
     {
         return Err(
-            "Project exceeds the tablet preview limits (256 px, 32 layers, 64 frames)".into(),
+            "Project exceeds the tablet preview limits (2048 px, 32 layers, 64 frames)".into(),
         );
     }
     if doc.layers.iter().any(|layer| layer.name.len() > 256) {

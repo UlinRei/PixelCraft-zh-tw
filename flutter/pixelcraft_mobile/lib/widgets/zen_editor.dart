@@ -22,6 +22,19 @@ class ZenEditor extends StatelessWidget {
     ('Select', Icons.check_box_outline_blank),
     ('Pan', Icons.pan_tool_outlined),
   ];
+  static String toolLabel(String tool) =>
+      const {
+        'Draw': '繪圖',
+        'Erase': '擦除',
+        'Fill': '填滿',
+        'Eyedropper': '吸管',
+        'Line': '直線',
+        'Rectangle': '矩形',
+        'Ellipse': '橢圓',
+        'Select': '選取',
+        'Pan': '平移',
+      }[tool] ??
+      tool;
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
@@ -47,29 +60,29 @@ class ZenEditor extends StatelessWidget {
           );
           final controls = <Widget>[
             button(
-              'Undo',
+              '復原',
               Icons.undo_rounded,
               editor.canUndo ? () => editor.command(3) : null,
             ),
             button(
-              'Redo',
+              '重做',
               Icons.redo_rounded,
               editor.canRedo ? () => editor.command(4) : null,
             ),
             button(
-              'Pencil',
+              '鉛筆',
               Icons.edit_outlined,
               enabled ? () => editor.setTool('Draw') : null,
               selected: editor.tool == 'Draw',
             ),
             button(
-              'Eraser',
+              '橡皮擦',
               Icons.auto_fix_normal_outlined,
               enabled ? () => editor.setTool('Erase') : null,
               selected: editor.tool == 'Erase',
             ),
             IconButton(
-              tooltip: 'Choose color',
+              tooltip: '選擇色彩',
               onPressed: enabled
                   ? () async {
                       final color = await editColor(context, editor.color);
@@ -91,7 +104,7 @@ class ZenEditor extends StatelessWidget {
               ),
             ),
             PopupMenuButton<int>(
-              tooltip: 'Brush size',
+              tooltip: '筆刷大小',
               enabled: enabled,
               initialValue: editor.brush,
               itemBuilder: (_) => [
@@ -100,7 +113,7 @@ class ZenEditor extends StatelessWidget {
               ],
               onSelected: editor.setBrush,
               child: Tooltip(
-                message: 'Brush size: ${editor.brush} pixels',
+                message: '筆刷大小：${editor.brush} 像素',
                 child: SizedBox(
                   width: 48,
                   height: 48,
@@ -114,45 +127,28 @@ class ZenEditor extends StatelessWidget {
               ),
             ),
             PopupMenuButton<String>(
-              tooltip: 'More drawing controls',
+              tooltip: '更多繪圖控制項',
               enabled: enabled,
               itemBuilder: (_) => [
                 for (final tool in tools)
                   CheckedPopupMenuItem(
                     value: 'tool:${tool.$1}',
                     checked: editor.tool == tool.$1,
-                    child: Text(tool.$1),
+                    child: Text(toolLabel(tool.$1)),
                   ),
                 const PopupMenuDivider(),
-                const PopupMenuItem(value: 'fit', child: Text('Fit canvas')),
-                const PopupMenuItem(
-                  value: 'selection',
-                  child: Text('Selection options…'),
-                ),
-                const PopupMenuItem(
-                  value: 'layers',
-                  child: Text('Layer options…'),
-                ),
-                const PopupMenuItem(
-                  value: 'frames',
-                  child: Text('Frame options…'),
-                ),
-                const PopupMenuItem(value: 'save', child: Text('Save')),
-                const PopupMenuItem(
-                  value: 'export',
-                  child: Text('Export & share…'),
-                ),
-                const PopupMenuItem(
-                  value: 'advanced',
-                  child: Text('Document tools…'),
-                ),
+                const PopupMenuItem(value: 'fit', child: Text('符合畫布')),
+                const PopupMenuItem(value: 'selection', child: Text('選取選項…')),
+                const PopupMenuItem(value: 'layers', child: Text('圖層選項…')),
+                const PopupMenuItem(value: 'frames', child: Text('影格選項…')),
+                const PopupMenuItem(value: 'save', child: Text('儲存')),
+                const PopupMenuItem(value: 'export', child: Text('匯出與分享…')),
+                const PopupMenuItem(value: 'advanced', child: Text('文件工具…')),
                 if (!compact)
                   PopupMenuItem(
                     value: 'side',
                     child: Text(
-                      editor.zenControlsLeft
-                          ? 'Move controls right'
-                          : 'Move controls left',
+                      editor.zenControlsLeft ? '將控制項移至右側' : '將控制項移至左側',
                     ),
                   ),
               ],
@@ -213,7 +209,7 @@ class ZenEditor extends StatelessWidget {
                   key: const Key('exit-zen'),
                   onPressed: editor.exitZen,
                   icon: const Icon(Icons.fullscreen_exit),
-                  label: const Text('Exit Zen'),
+                  label: const Text('離開專注模式'),
                 ),
               ),
               if (compact)
