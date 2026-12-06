@@ -17,14 +17,49 @@ pub(super) fn install_fonts(ctx: &egui::Context) {
             .font_data
             .insert(name.into(), egui::FontData::from_static(bytes).into());
     }
+    fonts.font_data.insert(
+        "GenSeki Gothic TW".into(),
+        egui::FontData::from_static(include_bytes!("../../../assets/fonts/GenSekiGothic2TW-M.otf")).into(),
+    );
+    fonts.font_data.insert(
+        "GenSeki Gothic TW bold".into(),
+        egui::FontData::from_static(include_bytes!("../../../assets/fonts/GenSekiGothic2TW-B.otf")).into(),
+    );
     fonts
         .families
         .get_mut(&egui::FontFamily::Proportional)
         .unwrap()
         .insert(0, "Fluent".into());
+    fonts
+        .families
+        .get_mut(&egui::FontFamily::Proportional)
+        .unwrap()
+        .push("GenSeki Gothic TW".into());
+    fonts
+        .families
+        .get_mut(&egui::FontFamily::Monospace)
+        .unwrap()
+        .push("GenSeki Gothic TW".into());
+    #[cfg(target_os = "windows")]
+    if let Ok(bytes) = std::fs::read(r"C:\Windows\Fonts\NotoSansTC-VF.ttf") {
+        // 系統繁中字型作為最後 fallback，處理自訂字型未涵蓋的字元。
+        fonts
+            .font_data
+            .insert("Windows Traditional Chinese fallback".into(), egui::FontData::from_owned(bytes).into());
+        fonts
+            .families
+            .get_mut(&egui::FontFamily::Proportional)
+            .unwrap()
+            .push("Windows Traditional Chinese fallback".into());
+        fonts
+            .families
+            .get_mut(&egui::FontFamily::Monospace)
+            .unwrap()
+            .push("Windows Traditional Chinese fallback".into());
+    }
     fonts.families.insert(
         egui::FontFamily::Name("Fluent bold".into()),
-        vec!["Fluent bold".into()],
+        vec!["Fluent bold".into(), "GenSeki Gothic TW bold".into()],
     );
     ctx.set_fonts(fonts);
 }
