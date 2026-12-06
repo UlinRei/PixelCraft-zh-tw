@@ -26,8 +26,9 @@ impl PixelCraft {
                     ui.separator();
                 }
                 MenuItem::Submenu(label, children) => {
+                    let translated = self.translate_ui(&format!("menu.{label}"), label);
                     let response = ui
-                        .menu_button(label, |ui| {
+                        .menu_button(translated, |ui| {
                             scroll_menu(ui, |ui| self.menu_items(ui, children, action))
                         })
                         .response;
@@ -36,6 +37,7 @@ impl PixelCraft {
                     }
                 }
                 MenuItem::Action(label, a) => {
+                    let translated = self.translate_ui(&format!("action.{a}"), label);
                     let selected = match a {
                         "grid" => self.grid,
                         "split-canvas" => self.split_canvas.is_some(),
@@ -58,7 +60,7 @@ impl PixelCraft {
                     let enabled = reason.is_none();
                     let response = ui
                         .add_enabled_ui(enabled, |ui| {
-                            ui_icons::button_as(ui, icon, a, label, selected, true)
+                            ui_icons::button_as(ui, icon, a, &translated, selected, true)
                         })
                         .inner;
                     let response = if let Some(reason) = reason {

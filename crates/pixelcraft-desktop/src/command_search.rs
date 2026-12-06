@@ -120,20 +120,22 @@ impl PixelCraft {
                 match item {
                     MenuItem::Separator => {}
                     MenuItem::Submenu(label, children) => {
+                        let translated = editor.translate_ui(&format!("menu.{label}"), label);
                         append(
                             entries,
                             seen,
                             editor,
-                            &format!("{path} / {label}"),
+                            &format!("{path} / {translated}"),
                             children,
                         );
                     }
                     MenuItem::Action(label, action) => {
+                        let translated = editor.translate_ui(&format!("action.{action}"), label);
                         let id = format!("action:{action}");
                         if seen.insert(id.clone()) {
                             entries.push(Entry {
                                 id,
-                                label: format!("{path} / {label}"),
+                                label: format!("{path} / {translated}"),
                                 shortcut: ui_icons::shortcuts(&editor.custom_shortcuts, action),
                                 enabled: editor.native_action_enabled(action),
                                 target: Target::Action(action),

@@ -781,6 +781,14 @@ struct PixelCraft {
     reset_layout_requested: bool,
 }
 impl PixelCraft {
+    /// 以穩定的 UI 鍵查詢目前語言，讓桌面介面文字集中由 language.ini 管理。
+    pub(crate) fn translate_ui(&self, key: &str, fallback: &str) -> String {
+        self.translations
+            .get(&format!("ui.{key}"))
+            .cloned()
+            .unwrap_or_else(|| fallback.to_owned())
+    }
+
     fn remember_action(&mut self, label: &'static str) {
         self.power.bridge_generation += 1;
         self.session.remember_action(label);
