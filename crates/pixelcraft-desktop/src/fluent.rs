@@ -1090,7 +1090,7 @@ impl PixelCraft {
                     ui_icons::texture(ui.ctx(), tool_icon, 20.).id(),
                     Vec2::splat(20.),
                 )),
-                self.tool.name(),
+                self.translate_ui(&format!("tool.{}", self.tool.action()), self.tool.name()),
                 egui::Atom::grow(),
                 egui::Image::new((
                     ui_icons::texture(ui.ctx(), "chevron-down", 16.).id(),
@@ -1106,7 +1106,8 @@ impl PixelCraft {
         .ui(ui, |ui| self.tools(ui));
         if self.tool == Tool::Picker {
             self.eyedropper_controls(ui);
-            toggle(ui, &mut self.grid, "Pixel grid");
+            let pixel_grid = self.translate_ui("toolbar.pixel-grid", "Pixel grid");
+            toggle(ui, &mut self.grid, &pixel_grid);
             return;
         }
         if self.tool == Tool::Fill {
@@ -1190,15 +1191,18 @@ impl PixelCraft {
                     .tileset
                     .is_none()
             {
-                ui.menu_button("Dynamics", |ui| self.brush_dynamics_controls(ui));
+            let dynamics = self.translate_ui("toolbar.dynamics", "Dynamics");
+            ui.menu_button(dynamics, |ui| self.brush_dynamics_controls(ui));
             }
         }
         ui.separator();
-        toggle(ui, &mut self.studio.mirror_x, "Symmetry").on_hover_text(
+        let symmetry = self.translate_ui("toolbar.symmetry", "Symmetry");
+        toggle(ui, &mut self.studio.mirror_x, &symmetry).on_hover_text(
             "Mirror brush strokes left to right. Drag the canvas handle to move the axis. Mirror Y is in Drawing & selection studio.",
         );
         ui.separator();
-        toggle(ui, &mut self.grid, "Pixel grid");
+        let pixel_grid = self.translate_ui("toolbar.pixel-grid", "Pixel grid");
+        toggle(ui, &mut self.grid, &pixel_grid);
         if matches!(self.tool, Tool::Rect | Tool::Ellipse | Tool::Polygon) {
             ui.pc_checkbox(&mut self.filled, "Filled");
         }

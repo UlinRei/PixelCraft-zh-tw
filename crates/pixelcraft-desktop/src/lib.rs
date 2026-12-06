@@ -6957,10 +6957,19 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
             return;
         }
         if self.new_dialog {
-            if fluent::modal_dialog(ctx, "New sprite", |ui| {
-                ui.label("Start with a transparent canvas.");
+            let new_sprite = self.translate_ui("dialog.new-sprite", "New sprite");
+            let transparent_canvas = self.translate_ui(
+                "dialog.transparent-canvas",
+                "Start with a transparent canvas.",
+            );
+            let width_label = self.translate_ui("dialog.width", "Width");
+            let height_label = self.translate_ui("dialog.height", "Height");
+            let create_sprite = self.translate_ui("dialog.create-sprite", "Create sprite");
+            let cancel = self.translate_ui("common.cancel", "Cancel");
+            if fluent::modal_dialog(ctx, &new_sprite, |ui| {
+                ui.label(&transparent_canvas);
                 ui.horizontal(|ui| {
-                    ui.label("Width");
+                    ui.label(&width_label);
                     ui.add(
                         egui::DragValue::new(&mut self.new_w)
                             .range(1..=MAX_DIMENSION)
@@ -6968,7 +6977,7 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
                     );
                 });
                 ui.horizontal(|ui| {
-                    ui.label("Height");
+                    ui.label(&height_label);
                     ui.add(
                         egui::DragValue::new(&mut self.new_h)
                             .range(1..=MAX_DIMENSION)
@@ -6976,7 +6985,7 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
                     );
                 });
                 ui.horizontal(|ui| {
-                    if ui.pc_button("Create sprite").clicked() {
+                    if ui.pc_button(&create_sprite).clicked() {
                         if self.new_w.saturating_mul(self.new_h) <= MAX_PIXELS {
                             self.open_document(Document::new(self.new_w, self.new_h), None);
                             self.grid = self.power.default_grid();
@@ -6987,7 +6996,7 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
                         self.new_dialog = false;
                         self.status = "New transparent sprite".into();
                     }
-                    if ui.pc_button("Cancel").clicked() {
+                    if ui.pc_button(&cancel).clicked() {
                         self.new_dialog = false;
                     }
                 });
