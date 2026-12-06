@@ -7,7 +7,8 @@ fn main() {
     }
     let root = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap());
     let resource = PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("pixelcraft.res");
-    let status = Command::new("rc.exe")
+    let resource_compiler = env::var_os("PIXELCRAFT_RC").unwrap_or_else(|| "rc.exe".into());
+    let status = Command::new(resource_compiler)
         .current_dir(root.join("packaging"))
         .arg("/nologo")
         .arg("/fo")
