@@ -1,4 +1,4 @@
-package om.astralhive.pixelcraft
+package com.ulinrei.pixelcraft.zhtw
 
 import android.app.Activity
 import android.content.ClipData
@@ -19,6 +19,8 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
+import org.json.JSONArray
+import org.json.JSONObject
 import java.util.concurrent.Executors
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.ThreadPoolExecutor
@@ -88,6 +90,14 @@ class MainActivity : FlutterActivity() {
                     val bytes = call.argument<ByteArray>("bytes") ?: error("Missing project bytes")
                     require(bytes.size <= maxBytes) { "Project exceeds the preview file limit" }
                     val key = call.argument<String>("key") ?: UUID.randomUUID().toString()
+                    if (key.startsWith("content:")) {
+                        contentResolver.openOutputStream(Uri.parse(key.removePrefix("content:")), "w").use { stream ->
+                            check(stream != null) { "Cannot write this saved project" }
+                            stream.write(bytes); stream.flush()
+                        }
+                        rememberRecent(key, call.argument<String>("name") ?: "未命名", call.argument<Int>("width") ?: 0, call.argument<Int>("height") ?: 0)
+                        return@work key
+                    }
                     val destination = project(key)
                     val temporary = File.createTempFile(".pixelcraft-", ".tmp", destination.parentFile)
                     try {
@@ -95,11 +105,37 @@ class MainActivity : FlutterActivity() {
                         check(temporary.renameTo(destination)) { "Could not publish saved project" }
                         check(getSharedPreferences("projects", MODE_PRIVATE).edit().putString("last", key).commit()) { "Could not record saved project" }
                     } finally { temporary.delete() }
+                    rememberRecent(key, call.argument<String>("name") ?: "未命名", call.argument<Int>("width") ?: 0, call.argument<Int>("height") ?: 0)
                     key
+                }
+                "recentProjects" -> work(result) { recentProjects() }
+                "savedProjectAvailable" -> work(result) {
+                    val key = call.argument<String>("key") ?: return@work false
+                    if (key.startsWith("content:")) {
+                        val uri = Uri.parse(key.removePrefix("content:"))
+                        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                            ?.use { it.moveToFirst() } == true
+                    } else project(key).exists()
+                }
+                "removeRecent" -> work(result) {
+                    val key = call.argument<String>("key") ?: error("Missing project key")
+                    val remaining = recentProjects().filterNot { it["key"] == key }
+                    val array = JSONArray().apply { remaining.forEach { put(JSONObject(it)) } }
+                    getSharedPreferences("projects", MODE_PRIVATE).edit().putString("recent", array.toString()).remove("last").apply()
+                    null
+                }
+                "rememberRecent" -> work(result) {
+                    rememberRecent(call.argument<String>("key") ?: error("Missing project key"), call.argument<String>("name") ?: "未命名", call.argument<Int>("width") ?: 0, call.argument<Int>("height") ?: 0)
+                    null
                 }
                 "reopen" -> work(result) {
                     val key = call.argument<String>("key") ?: getSharedPreferences("projects", MODE_PRIVATE).getString("last", null) ?: error("Save a project first")
-                    mapOf("key" to key, "bytes" to readBounded(project(key).inputStream()))
+                    val bytes = if (key.startsWith("content:")) {
+                        val stream = contentResolver.openInputStream(Uri.parse(key.removePrefix("content:")))
+                            ?: error("Cannot read the saved project")
+                        readBounded(stream)
+                    } else readBounded(project(key).inputStream())
+                    mapOf("key" to key, "bytes" to bytes)
                 }
                 "cancelOpenDocument" -> {
                     cancelOpenRead()
@@ -177,7 +213,7 @@ class MainActivity : FlutterActivity() {
                         file
                     }
                 }
-                "openDocument", "saveCopy", "exportDocument" -> {
+                "openDocument", "saveCopy", "saveProject", "exportDocument" -> {
                     if (call.method == "openDocument" && activeRead != null) {
                         result.error("busy", "The previous document provider read is still finishing", null)
                         return@setMethodCallHandler
@@ -188,7 +224,8 @@ class MainActivity : FlutterActivity() {
                         catch (error: Exception) { result.error("export", error.message, null); return@setMethodCallHandler }
                     } else null
                     pending = result
-                    copyReturnName = call.method == "exportDocument" && call.argument<Any>("returnName") == true
+                    copyReturnName = call.method == "saveProject" ||
+                        (call.method == "exportDocument" && call.argument<Any>("returnName") == true)
                     val save = call.method != "openDocument"
                     copyBytes = if (save) export?.bytes ?: call.argument<ByteArray>("bytes") else null
                     if (save && (copyBytes == null || copyBytes!!.size > maxBytes)) {
@@ -198,7 +235,10 @@ class MainActivity : FlutterActivity() {
                         val intent = Intent(if (save) Intent.ACTION_CREATE_DOCUMENT else Intent.ACTION_OPEN_DOCUMENT).apply {
                             addCategory(Intent.CATEGORY_OPENABLE)
                             type = if (save) export?.mime ?: "application/octet-stream" else "*/*"
-                            if (save) putExtra(Intent.EXTRA_TITLE, export?.name ?: "PixelCraft.pixel")
+                            if (save) putExtra(
+                                Intent.EXTRA_TITLE,
+                                export?.name ?: call.argument<String>("name") ?: "PixelCraft.pixel"
+                            )
                         }
                         @Suppress("DEPRECATION")
                         startActivityForResult(intent, if (save) 9002 else 9001)
@@ -221,6 +261,25 @@ class MainActivity : FlutterActivity() {
         require(Regex("[a-fA-F0-9-]{36}").matches(key)) { "Invalid project identity" }
         val directory = File(filesDir, "projects").apply { mkdirs() }
         return File(directory, "$key.pixel")
+    }
+    private fun rememberRecent(key: String, name: String, width: Int, height: Int) {
+        val old = recentProjects().filterNot { it["key"] == key }
+        val item = JSONObject().apply {
+            put("key", key); put("name", name); put("width", width); put("height", height)
+            put("savedAt", System.currentTimeMillis())
+        }
+        val array = JSONArray().apply { put(item); old.take(9).forEach { put(JSONObject(it)) } }
+        getSharedPreferences("projects", MODE_PRIVATE).edit().putString("recent", array.toString()).putString("last", key).apply()
+    }
+    private fun recentProjects(): List<Map<String, Any>> {
+        val raw = getSharedPreferences("projects", MODE_PRIVATE).getString("recent", "[]") ?: "[]"
+        val array = try { JSONArray(raw) } catch (_: Exception) { JSONArray() }
+        return (0 until array.length()).mapNotNull { index ->
+            try {
+                val item = array.getJSONObject(index)
+                mapOf("key" to item.getString("key"), "name" to item.optString("name", "未命名"), "width" to item.optInt("width"), "height" to item.optInt("height"), "savedAt" to item.optLong("savedAt"))
+            } catch (_: Exception) { null }
+        }
     }
     private fun readBounded(input: java.io.InputStream, checkCanceled: () -> Unit = {}): ByteArray = input.use { stream ->
         val output = ByteArrayOutputStream()
@@ -372,7 +431,7 @@ class MainActivity : FlutterActivity() {
         if (!returnName) return true
         val name = documentName(uri)?.takeIf { it.isNotBlank() }
             ?: error("Provider did not report the saved document name")
-        return mapOf("name" to name)
+        return mapOf("name" to name, "uri" to uri.toString())
     }
     private fun documentName(uri: android.net.Uri, signal: CancellationSignal? = null): String? = try {
         contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null, signal)?.use { cursor ->

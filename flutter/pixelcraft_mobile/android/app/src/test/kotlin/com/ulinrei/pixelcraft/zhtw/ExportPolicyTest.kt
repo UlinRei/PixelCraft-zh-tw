@@ -1,4 +1,4 @@
-package om.astralhive.pixelcraft
+package com.ulinrei.pixelcraft.zhtw
 
 /** Standalone JVM checks: no emulator or Android runtime is required. */
 object ExportPolicyTest {

@@ -63,10 +63,10 @@ class _ColorDialogState extends State<_ColorDialog> {
               Row(
                 children: [
                   Expanded(
-                    child: Text('Add color', style: theme.textTheme.titleLarge),
+                    child: Text('新增色彩', style: theme.textTheme.titleLarge),
                   ),
                   IconButton(
-                    tooltip: 'Close color picker',
+                    tooltip: '關閉色彩選擇器',
                     constraints: const BoxConstraints(
                       minWidth: 48,
                       minHeight: 48,
@@ -122,7 +122,7 @@ class _ColorDialogState extends State<_ColorDialog> {
                 ),
               ),
               const SizedBox(height: 12),
-              Text('Hue', style: theme.textTheme.labelLarge),
+              Text('色相', style: theme.textTheme.labelLarge),
               _strip(
                 key: const ValueKey('color-hue'),
                 label: 'Hue',
@@ -140,7 +140,7 @@ class _ColorDialogState extends State<_ColorDialog> {
                 onChanged: (n) =>
                     _select(_hsv.withHue((n * 360).clamp(0, 359.999))),
               ),
-              Text('Opacity · $opacity%', style: theme.textTheme.labelLarge),
+              Text('不透明度 · $opacity%', style: theme.textTheme.labelLarge),
               _strip(
                 key: const ValueKey('color-opacity'),
                 label: 'Opacity',
@@ -202,7 +202,7 @@ class _ColorDialogState extends State<_ColorDialog> {
                 children: [
                   TextButton(
                     onPressed: () => Navigator.pop(context),
-                    child: const Text('Cancel'),
+                    child: const Text('取消'),
                   ),
                   FilledButton(
                     onPressed: !_validHex || _name.text.trim().isEmpty
@@ -211,7 +211,7 @@ class _ColorDialogState extends State<_ColorDialog> {
                             _name.text.trim(),
                             _color.toARGB32(),
                           )),
-                    child: const Text('Add'),
+                    child: const Text('新增'),
                   ),
                 ],
               ),

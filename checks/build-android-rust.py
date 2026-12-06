@@ -1,20 +1,27 @@
 #!/usr/bin/env python3
 """Build only the shared native editor for Android; no desktop dependencies."""
-import argparse, os, pathlib, shutil, subprocess
+import argparse, os, pathlib, shutil, subprocess, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser()
 parser.add_argument('--abi', choices=['all', 'x86_64', 'arm64-v8a'], default='all')
 args = parser.parse_args()
-sdk = pathlib.Path(os.environ.get('ANDROID_HOME', os.environ.get('ANDROID_SDK_ROOT', pathlib.Path.home() / 'Android/Sdk')))
+# Windows Android Studio 預設將 SDK 放在 LOCALAPPDATA；不要回退到不存在的
+# ~/Android/Sdk，否則會誤判 NDK 缺失而中止原生編譯。
+default_sdk = pathlib.Path.home() / ('AppData/Local/Android/Sdk' if os.name == 'nt' else 'Android/Sdk')
+sdk = pathlib.Path(os.environ.get('ANDROID_HOME', os.environ.get('ANDROID_SDK_ROOT', default_sdk)))
 ndk = pathlib.Path(os.environ.get('ANDROID_NDK_HOME', sdk / 'ndk/28.2.13676358'))
-toolchain = ndk / 'toolchains/llvm/prebuilt/linux-x86_64/bin'
+host = 'windows-x86_64' if sys.platform == 'win32' else 'linux-x86_64'
+toolchain = ndk / 'toolchains/llvm/prebuilt' / host / 'bin'
 if not toolchain.is_dir():
     raise SystemExit('Set ANDROID_NDK_HOME to Android NDK 28.2.13676358 (Linux host).')
 target_dir = ROOT / 'target/android-rust'
 for abi, target, clang in [('x86_64', 'x86_64-linux-android', 'x86_64-linux-android24-clang'), ('arm64-v8a', 'aarch64-linux-android', 'aarch64-linux-android24-clang')]:
     if args.abi not in ('all', abi): continue
     env = dict(os.environ, CARGO_TARGET_DIR=str(target_dir))
-    env['CARGO_TARGET_' + target.upper().replace('-', '_') + '_LINKER'] = str(toolchain / clang)
+    linker = toolchain / clang
+    if sys.platform == 'win32':
+        linker = linker.with_suffix('.cmd')
+    env['CARGO_TARGET_' + target.upper().replace('-', '_') + '_LINKER'] = str(linker)
     env['CARGO_TARGET_' + target.upper().replace('-', '_') + '_RUSTFLAGS'] = '-C link-arg=-Wl,-z,max-page-size=16384'
     subprocess.run(['cargo', '+1.95.0', 'build', '--locked', '--release', '-p', 'pixelcraft-ffi', '--target', target], cwd=ROOT, env=env, check=True)
     out = ROOT / 'flutter/pixelcraft_mobile/android/app/src/main/jniLibs' / abi

@@ -29,7 +29,7 @@ class TimelinePanel extends StatelessWidget {
       child: Row(
         children: [
           IconButton(
-            tooltip: e.playing ? 'Stop animation' : 'Play animation',
+            tooltip: e.playing ? '停止動畫' : '播放動畫',
             onPressed: e.playing
                 ? () => e.stopPlayback()
                 : enabled
@@ -38,7 +38,7 @@ class TimelinePanel extends StatelessWidget {
             icon: Icon(e.playing ? Icons.stop : Icons.play_arrow),
           ),
           PopupMenuButton<double>(
-            tooltip: 'Playback speed',
+            tooltip: '播放速度',
             enabled: enabled,
             initialValue: e.playbackSpeed,
             onSelected: e.setPlaybackSpeed,
@@ -56,29 +56,29 @@ class TimelinePanel extends StatelessWidget {
                 ? () => showDocumentTools(context, e, tab: 1)
                 : null,
             icon: const Icon(Icons.filter_none_outlined, size: 18),
-            label: const Text('Frame…'),
+            label: const Text('影格…'),
           ),
           TextButton.icon(
             onPressed: enabled ? () => showDocumentTools(context, e) : null,
             icon: const Icon(Icons.layers_outlined, size: 18),
-            label: const Text('Layer…'),
+            label: const Text('圖層…'),
           ),
           IconButton(
-            tooltip: 'Animation tags',
+            tooltip: '動畫標籤',
             onPressed: enabled
                 ? () => showDocumentTools(context, e, tab: 2)
                 : null,
             icon: const Icon(Icons.sell_outlined),
           ),
           IconButton(
-            tooltip: 'Onion skin',
+            tooltip: '洋蔥皮',
             isSelected: e.onionSkin,
             onPressed: enabled ? () => e.setOnionSkin(!e.onionSkin) : null,
             icon: const Icon(Icons.blur_on),
           ),
           if (allowExpanded)
             IconButton(
-              tooltip: expanded ? 'Collapse timeline' : 'Expand timeline',
+              tooltip: expanded ? '收合時間軸' : '展開時間軸',
               onPressed: () => e.setTimelineExpanded(!e.timelineExpanded),
               icon: Icon(expanded ? Icons.expand_more : Icons.expand_less),
             ),
@@ -158,9 +158,9 @@ class TimelinePanel extends StatelessWidget {
                               child: Row(
                                 children: [
                                   const SizedBox(width: 12),
-                                  const Expanded(child: Text('Layers')),
+                                  const Expanded(child: Text('圖層')),
                                   IconButton(
-                                    tooltip: 'Add layer',
+                                    tooltip: '新增圖層',
                                     onPressed: enabled && layers.length < 32
                                         ? () => e.addLayer()
                                         : null,
