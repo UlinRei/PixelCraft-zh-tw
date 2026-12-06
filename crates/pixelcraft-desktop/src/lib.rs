@@ -58,6 +58,10 @@ use std::{
     sync::Arc,
     time::{Duration, Instant},
 };
+
+// 內建桌面版繁體中文主選單；外部 language.ini 仍可覆寫此資源。
+const BUILTIN_ZH_TW_LANGUAGE: &str =
+    include_str!("../../../extensions/pixelcraft-zh-tw-desktop/language.ini");
 // A stepped P and a detached gold pixel form PixelCraft's emblem.
 const BRAND_MARK: [&str; 7] = [
     "......g", ".tttt..", ".t..tt.", ".tttt..", ".t.....", ".t.....", ".......",
@@ -990,7 +994,10 @@ impl PixelCraft {
             shortcut_edit: None,
             shortcut_settings_open: false,
             shortcuts_path: None,
-            translations: std::collections::BTreeMap::new(),
+            translations: crate::api::contributions::language(
+                BUILTIN_ZH_TW_LANGUAGE.as_bytes(),
+            )
+            .unwrap_or_default(),
             status: "Ready. Draw on the canvas, or create a new sprite.".into(),
             hover: None,
             pending: None,
