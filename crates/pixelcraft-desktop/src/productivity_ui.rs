@@ -1437,13 +1437,13 @@ impl PixelCraft {
         let original = self.tool_ink();
         let mut ink = original;
         let label = |option| match option {
-            PaintInk::Default => "Default",
-            PaintInk::CopyColor => "Copy Color",
-            PaintInk::AlphaCompositing => "Alpha Compositing",
-            PaintInk::LockAlpha => "Lock Alpha",
+            PaintInk::Default => self.translate_ui("ink.default", "Default"),
+            PaintInk::CopyColor => self.translate_ui("ink.copy-color", "Copy Color"),
+            PaintInk::AlphaCompositing => self.translate_ui("ink.alpha", "Alpha Compositing"),
+            PaintInk::LockAlpha => self.translate_ui("ink.lock-alpha", "Lock Alpha"),
         };
         egui::ComboBox::from_id_salt("drawing-ink")
-            .selected_text(format!("Ink · {}", label(ink)))
+            .selected_text(format!("{} · {}", self.translate_ui("ink.title", "Ink"), label(ink)))
             .show_ui(ui, |ui| {
                 for value in [
                     PaintInk::Default,
@@ -2408,13 +2408,20 @@ impl PixelCraft {
             .selected_text(format!("{:?}", self.power.mode))
             .width(126.)
             .show_ui(ui, |ui| {
-                for mode in [
+                let modes = [
                     BrushMode::Normal,
                     BrushMode::Shade,
                     BrushMode::Dither,
                     BrushMode::Selection,
-                ] {
-                    ui.pc_selectable_value(&mut self.power.mode, mode, format!("{mode:?}"));
+                ];
+                let labels = [
+                    self.translate_ui("brush.normal", "Normal"),
+                    self.translate_ui("brush.shade", "Shade"),
+                    self.translate_ui("brush.dither", "Dither"),
+                    self.translate_ui("brush.selection", "Selection"),
+                ];
+                for (mode, label) in modes.into_iter().zip(labels) {
+                    ui.pc_selectable_value(&mut self.power.mode, mode, label);
                 }
             });
         if self.active_image_brush_size().is_some() {

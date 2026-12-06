@@ -250,7 +250,8 @@ impl PixelCraft {
     }
 
     pub(crate) fn brush_library_ui(&mut self, ui: &mut egui::Ui) {
-        ui.menu_button("Brush library", |ui| {
+        let brush_library = self.translate_ui("toolbar.brush-library", "Brush library");
+        ui.menu_button(brush_library, |ui| {
             ui.add(
                 egui::TextEdit::singleline(&mut self.power.brush_library.name)
                     .hint_text("Preset name")

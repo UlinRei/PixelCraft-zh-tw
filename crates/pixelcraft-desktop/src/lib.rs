@@ -7494,10 +7494,12 @@ impl PixelCraft {
                             self.switch_tab(i);
                             self.request(Pending::CloseTab);
                         }
-                        if ui.pc_command_button("new", "+ New").clicked() {
+                        let new_label = self.translate_ui("toolbar.new", "+ New");
+                        let open_label = self.translate_ui("toolbar.open", "Open…");
+                        if ui.pc_command_button("new", &new_label).clicked() {
                             self.request(Pending::New);
                         }
-                        if ui.pc_command_button("open", "Open…").clicked() {
+                        if ui.pc_command_button("open", &open_label).clicked() {
                             self.request(Pending::Open);
                         }
                     });
