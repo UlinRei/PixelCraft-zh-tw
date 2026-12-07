@@ -158,7 +158,7 @@ impl PixelCraft {
             DisplayChoice::Monitor => "Monitor profile",
             DisplayChoice::Custom(_) => "Custom ICC profile",
         };
-        egui::ComboBox::from_label("Display profile")
+        egui::ComboBox::from_label(crate::tr("Display profile"))
             .selected_text(label)
             .show_ui(ui, |ui| {
                 ui.pc_selectable_value(choice, DisplayChoice::Srgb, "sRGB");

@@ -654,7 +654,7 @@ impl PixelCraft {
             .id_salt(("settings-page", page.id()))
             .max_height(height)
             .show(ui, |ui| {
-                ui.heading(page.label());
+                ui.heading(crate::tr(page.label()));
                 ui.small(crate::tr(
                     "Application preferences. Changes apply immediately.",
                 ));
@@ -680,9 +680,15 @@ impl PixelCraft {
                     }
                 }
             });
+        let dragging_scale = ui.ctx().data(|d| {
+            d.get_temp::<bool>(egui::Id::new("settings-interface-scale-dragging"))
+                .unwrap_or(false)
+        });
         if before != serde_json::to_value(&self.power.preferences).ok() {
             self.power.apply_density(ui.ctx());
-            ui.ctx().set_zoom_factor(self.power.interface_scale());
+            if !dragging_scale {
+                ui.ctx().set_zoom_factor(self.power.interface_scale());
+            }
             self.save_workflow_preferences();
         }
     }
@@ -805,10 +811,21 @@ impl PixelCraft {
                     "100% interface zoom follows system display scaling.",
                 ));
                 self.settings_control(ui, "settings-interface-scale", |app, ui| {
-                    ui.add(
+                    let response = ui.add(
                         egui::Slider::new(&mut app.power.preferences.interface_scale, 0.5..=3.)
                             .text(crate::tr("Interface scale")),
-                    )
+                    );
+                    // 拖曳過程中暫緩套用縮放，避免視窗立即位移而打斷拖曳手感
+                    ui.ctx().data_mut(|d| {
+                        d.insert_temp(
+                            egui::Id::new("settings-interface-scale-dragging"),
+                            response.dragged(),
+                        );
+                    });
+                    if response.drag_stopped() {
+                        ui.ctx().set_zoom_factor(app.power.interface_scale());
+                    }
+                    response
                 });
             }
             Page::Canvas => {

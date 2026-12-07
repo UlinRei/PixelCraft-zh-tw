@@ -133,7 +133,10 @@ impl Default for AboutInfo {
             developer: option_env!("PIXELCRAFT_DEVELOPER")
                 .unwrap_or(env!("CARGO_PKG_AUTHORS"))
                 .into(),
-            repository: option_env!("PIXELCRAFT_REPOSITORY").unwrap_or("").into(),
+            repository: option_env!("PIXELCRAFT_REPOSITORY")
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or("UlinRei/PixelCraft-zh-tw")
+                .into(),
         }
     }
 }

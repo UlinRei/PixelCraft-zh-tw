@@ -505,7 +505,7 @@ impl PixelCraft {
         painter.text(
             Pos2::new(track.left() + 8., y),
             egui::Align2::LEFT_CENTER,
-            "Onion range",
+            crate::tr("Onion range"),
             egui::FontId::proportional(11.),
             ui.visuals().text_color(),
         );

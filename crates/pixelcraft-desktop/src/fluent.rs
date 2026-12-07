@@ -165,7 +165,7 @@ pub(super) fn modal_dialog_sized(
                 .text(
                     title_rect.left_center(),
                     egui::Align2::LEFT_CENTER,
-                    title,
+                    crate::tr(title),
                     egui::TextStyle::Heading.resolve(ui.style()),
                     ui.visuals().text_color(),
                 );

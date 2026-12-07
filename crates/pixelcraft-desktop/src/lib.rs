@@ -1257,6 +1257,9 @@ impl PixelCraft {
         style.spacing.interact_size.y = 28.;
         style
             .text_styles
+            .insert(egui::TextStyle::Small, egui::FontId::proportional(12.5));
+        style
+            .text_styles
             .insert(egui::TextStyle::Body, egui::FontId::proportional(14.));
         style
             .text_styles
