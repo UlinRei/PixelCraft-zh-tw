@@ -158,6 +158,21 @@ static GLOBAL_LANGUAGE: std::sync::LazyLock<std::sync::RwLock<GlobalLanguage>> =
         std::sync::RwLock::new(language)
     });
 
+/// 以系統預設瀏覽器開啟外部 HTTPS 連結（不額外依賴 eframe 的 links feature）。
+pub(crate) fn open_browser_url(url: &str) {
+    if cfg!(test) || !url.starts_with("https://") {
+        return;
+    }
+    #[cfg(target_os = "windows")]
+    let _ = std::process::Command::new("rundll32")
+        .args(["url.dll,FileProtocolHandler", url])
+        .spawn();
+    #[cfg(target_os = "macos")]
+    let _ = std::process::Command::new("open").arg(url).spawn();
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let _ = std::process::Command::new("xdg-open").arg(url).spawn();
+}
+
 /// 以英文原文查詢翻譯（語言檔 `[ui.t]` 區段，鍵名即英文原文）。
 /// 鍵可含 `{}`／`{名稱}` 佔位符以比對動態文字。找不到時原樣回傳，
 /// 因此可安全套用在任何顯示文字上。
@@ -4120,7 +4135,7 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
                     .on_hover_cursor(egui::CursorIcon::PointingHand);
                 if github.clicked() {
                     if let Some(url) = self.about_info.github_url() {
-                        ui.ctx().open_url(egui::OpenUrl::new_tab(url));
+                        open_browser_url(&url);
                     } else {
                         self.about = true;
                     }

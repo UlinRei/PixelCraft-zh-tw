@@ -916,7 +916,12 @@ impl UiIcons for egui::Ui {
                 egui::Image::new((icon.id(), Vec2::splat(16.))).tint(ui.visuals().hyperlink_color),
             );
             let shown = crate::tr(label);
-            ui.hyperlink_to(&shown, url).on_hover_text(&shown)
+            let url = url.to_string();
+            let response = ui.hyperlink_to(&shown, &url).on_hover_text(&shown);
+            if response.clicked() {
+                crate::open_browser_url(&url);
+            }
+            response
         })
         .inner
     }
