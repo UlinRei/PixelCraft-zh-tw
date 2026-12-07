@@ -127,7 +127,7 @@ impl PixelCraft {
                 });
             });
             if dialog.pending.is_some() {
-                ui.small("Processing profile…");
+                ui.small(crate::tr("Processing profile…"));
             }
             if let Some(error) = &dialog.error {
                 ui.small(error);

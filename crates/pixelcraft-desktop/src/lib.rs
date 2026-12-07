@@ -2432,10 +2432,10 @@ impl PixelCraft {
                     ui.add_enabled_ui(editable, |ui| {
             ui.separator();ui.heading(crate::tr("Active layer & cel"));ui.label(&edited.layers[self.session.layer].name);
             let mut blend=edited.layers[self.session.layer].blend;
-            egui::ComboBox::from_label("Blend mode").selected_text(format!("{:?}",blend)).show_ui(ui,|ui|{for v in BlendMode::ALL{ui.pc_selectable_value(&mut blend,v,format!("{:?}",v));}});edited.layers[self.session.layer].blend=blend;
+            egui::ComboBox::from_label(crate::tr("Blend mode")).selected_text(format!("{:?}",blend)).show_ui(ui,|ui|{for v in BlendMode::ALL{ui.pc_selectable_value(&mut blend,v,format!("{:?}",v));}});edited.layers[self.session.layer].blend=blend;
             let groups:Vec<_>=edited.layers.iter().enumerate().filter(|(i,l)|*i!=self.session.layer&&l.group).map(|(i,l)|(i,l.name.clone())).collect();
             let mut parent=edited.layers[self.session.layer].parent;
-            egui::ComboBox::from_label("Group").selected_text(parent.and_then(|i|edited.layers.get(i)).map(|l|l.name.as_str()).unwrap_or("Root")).show_ui(ui,|ui|{ui.pc_selectable_value(&mut parent,None,"Root");for(i,name)in groups{ui.pc_selectable_value(&mut parent,Some(i),name);}});
+            egui::ComboBox::from_label(crate::tr("Group")).selected_text(parent.and_then(|i|edited.layers.get(i)).map(|l|l.name.as_str()).unwrap_or("Root")).show_ui(ui,|ui|{ui.pc_selectable_value(&mut parent,None,"Root");for(i,name)in groups{ui.pc_selectable_value(&mut parent,Some(i),name);}});
             edited.layers[self.session.layer].parent=parent;
             ui.add(egui::Slider::new(&mut edited.layers[self.session.layer].cel_meta[self.session.frame].opacity,0..=255).text("Cel opacity"));
             ui.add(egui::DragValue::new(&mut edited.layers[self.session.layer].cel_meta[self.session.frame].z_index).range(-32768..=32767).prefix(crate::tr("Cel order ")));
@@ -2469,7 +2469,7 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
                     ui.add(egui::DragValue::new(&mut edited.durations[self.session.frame]).range(1..=65535).prefix(crate::tr("Duration ")).suffix(" ms"));
             ui.separator();ui.heading(crate::tr("Named animation ranges"));ui.horizontal(|ui|{ui.text_edit_singleline(&mut self.tag_name);if ui.pc_button("+ Range").clicked(){edited.tags.push(FrameTag{editor_id: Default::default(),name:self.tag_name.clone(),from:self.session.frame,to:self.session.frame,direction:0, repeat:0,color:[110,170,220]});}});
             for(i,t)in edited.tags.iter_mut().enumerate(){ui.horizontal(|ui|{ui.text_edit_singleline(&mut t.name);let mut from=t.from+1;let mut to=t.to+1;ui.add(egui::DragValue::new(&mut from).range(1..=edited.durations.len()).prefix(crate::tr("From ")));ui.add(egui::DragValue::new(&mut to).range(from..=edited.durations.len()).prefix(crate::tr("To ")));t.from=from-1;t.to=to.max(from)-1;if ui_icons::button(ui, "trash", "Remove range", false, false).clicked(){remove_tag=Some(i);}});ui.horizontal(|ui|{egui::ComboBox::from_id_salt(("direction",i)).selected_text(["Forward","Reverse","Ping-pong","Ping-pong reverse"][t.direction as usize]).show_ui(ui,|ui|{for (d,name)in ["Forward","Reverse","Ping-pong","Ping-pong reverse"].iter().enumerate(){ui.pc_selectable_value(&mut t.direction,d as u8,*name);}});if ui_icons::button(ui,"tag","Use for playback",self.active_tag==Some(i),false).clicked(){self.active_tag=Some(i);self.session.frame=if t.direction==1||t.direction==3{t.to}else{t.from};self.playback_reverse=t.direction==3;}});}
-            if ui.pc_button("Use all frames for playback").clicked(){self.active_tag=None;}ui.small("Range names, endpoints and playback direction are saved in the project.");
+            if ui.pc_button("Use all frames for playback").clicked(){self.active_tag=None;}ui.small(crate::tr("Range names, endpoints and playback direction are saved in the project."));
                 }
             }
 
@@ -4626,7 +4626,7 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
         }
         let mut changed = None;
         ui.menu_button(crate::tr("Tags"), |ui| {
-            ui.small("0 repeats loops indefinitely in exports.");
+            ui.small(crate::tr("0 repeats loops indefinitely in exports."));
             for (index, tag) in self.session.doc.tags.iter().enumerate() {
                 ui.push_id(index, |ui| {
                     ui.horizontal(|ui| {
@@ -7001,7 +7001,9 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
                     .tileset
                     .is_none();
             if !request.all_layers && !editable {
-                ui.small("Choose an unlocked image layer or change the scope.");
+                ui.small(crate::tr(
+                    "Choose an unlocked image layer or change the scope.",
+                ));
             }
             ui.horizontal(|ui| {
                 apply = ui
@@ -7061,7 +7063,7 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
                 let width = self.session.doc.width.saturating_mul(scale);
                 let height = self.session.doc.height.saturating_mul(scale);
                 let dimensions = if kind == "mp4" {
-                    ui.small("60 fps. Transparency is composited onto black. Requires FFmpeg with libx264 on PATH.");
+                    ui.small(crate::tr("60 fps. Transparency is composited onto black. Requires FFmpeg with libx264 on PATH."));
                     (width.next_multiple_of(2), height.next_multiple_of(2))
                 } else {
                     (width, height)
@@ -7220,7 +7222,7 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
             let dismissed = fluent::modal_dialog(ctx, "Rename frame", |ui| {
                 ui.label(crate::tr(&format!("Frame {}", frame + 1)));
                 ui.add(egui::TextEdit::singleline(&mut name).char_limit(MAX_FRAME_NAME_CHARS));
-                ui.small("Leave blank to clear the name. Names are saved in .pixel projects and sheet/atlas metadata.");
+                ui.small(crate::tr("Leave blank to clear the name. Names are saved in .pixel projects and sheet/atlas metadata."));
                 ui.horizontal(|ui| {
                     done = ui.pc_button("Save name").clicked();
                     cancel = ui.pc_button("Cancel").clicked();

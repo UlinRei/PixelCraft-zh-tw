@@ -262,18 +262,18 @@ impl PixelCraft {
                 let used = if dialog.generated.is_some() { "Generated palette" } else { "Document palette" };
                 ui.label(used);
                 ui.add(egui::DragValue::new(&mut dialog.transparent).range(0..=255).prefix(crate::tr("Transparent slot ")));
-                ui.small("Slot numbers start at 0. The transparent entry moves to this slot.");
+                ui.small(crate::tr("Slot numbers start at 0. The transparent entry moves to this slot."));
                 let candidate = dialog.generated.as_ref().unwrap_or(&self.session.doc.palette);
                 if candidate.len() == 256
                     && (dialog.generated.is_some() || self.session.doc.color_mode != ColorMode::Indexed)
                     && !candidate.iter().any(|color| color[3] == 0)
                 {
-                    ui.small("The palette is full. The selected slot will be replaced with transparency.");
+                    ui.small(crate::tr("The palette is full. The selected slot will be replaced with transparency."));
                 }
                 let label = |pattern: GradientPattern| {
                     if pattern == GradientPattern::Smooth { "None" } else { pattern.label() }
                 };
-                egui::ComboBox::from_label("Conversion dithering").selected_text(if dialog.diffusion { "Floyd-Steinberg" } else { label(dialog.matrix) }).show_ui(ui, |ui| {
+                egui::ComboBox::from_label(crate::tr("Conversion dithering")).selected_text(if dialog.diffusion { "Floyd-Steinberg" } else { label(dialog.matrix) }).show_ui(ui, |ui| {
                     for pattern in [GradientPattern::Smooth, GradientPattern::Bayer2, GradientPattern::Bayer4, GradientPattern::Bayer8, GradientPattern::Installed] {
                         ui.add_enabled_ui(pattern != GradientPattern::Installed || self.session.doc.dithering.is_some(), |ui| {
                             if ui.selectable_label(!dialog.diffusion && dialog.matrix == pattern, label(pattern)).clicked() {
@@ -284,7 +284,7 @@ impl PixelCraft {
                     }
                     ui.pc_selectable_value(&mut dialog.diffusion, true, "Floyd-Steinberg");
                 });
-                egui::ComboBox::from_label("Color-fit criterion").selected_text(dialog.fit.label()).show_ui(ui, |ui| {
+                egui::ComboBox::from_label(crate::tr("Color-fit criterion")).selected_text(dialog.fit.label()).show_ui(ui, |ui| {
                     for fit in IndexedFit::ALL {
                         ui.pc_selectable_value(&mut dialog.fit, fit, fit.label());
                     }
@@ -301,7 +301,7 @@ impl PixelCraft {
                     }
                 });
                 ui.separator();
-                egui::ComboBox::from_label("Grayscale method")
+                egui::ComboBox::from_label(crate::tr("Grayscale method"))
                     .selected_text(match dialog.grayscale {
                         GrayscaleMethod::Luminance => "Luminance",
                         GrayscaleMethod::HsvValue => "HSV Value",
@@ -325,7 +325,7 @@ impl PixelCraft {
             });
             });
             if dialog.worker.is_some() {
-                ui.small("Processing artwork…");
+                ui.small(crate::tr("Processing artwork…"));
             }
             if let Some(error) = &dialog.error {
                 ui.small(error);

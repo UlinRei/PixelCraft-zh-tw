@@ -269,7 +269,7 @@ impl PixelCraft {
             let ready = match &dialog.result {
                 Some(Ok(result)) if result.changed != 0 => true,
                 Some(Ok(_)) => {
-                    ui.small("No pixels changed");
+                    ui.small(crate::tr("No pixels changed"));
                     false
                 }
                 Some(Err(error)) => {
@@ -277,7 +277,7 @@ impl PixelCraft {
                     false
                 }
                 None => {
-                    ui.small("Calculating preview…");
+                    ui.small(crate::tr("Calculating preview…"));
                     false
                 }
             };
@@ -385,7 +385,9 @@ fn filter_controls(ui: &mut egui::Ui, filter: &mut Filter) {
         }
         Filter::Despeckle { threshold } => {
             ui.add(egui::Slider::new(threshold, 0..=255).text("Threshold"));
-            ui.small("Replace outliers with the median of their 3×3 neighborhood.");
+            ui.small(crate::tr(
+                "Replace outliers with the median of their 3×3 neighborhood.",
+            ));
         }
     }
 }
@@ -441,7 +443,9 @@ fn curve_controls(ui: &mut egui::Ui, points: &mut Vec<(u8, u8)>) {
     for &entry in points.iter() {
         painter.circle_filled(point(entry), 3., stroke.color);
     }
-    ui.small("Click to set a point. Right-click a point to remove it.");
+    ui.small(crate::tr(
+        "Click to set a point. Right-click a point to remove it.",
+    ));
     if ui.pc_small_button("Reset curve").clicked() {
         *points = vec![(0, 0), (255, 255)];
     }

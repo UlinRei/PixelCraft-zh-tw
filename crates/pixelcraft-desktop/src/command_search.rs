@@ -424,7 +424,7 @@ impl PixelCraft {
                 );
                 self.command_search.selected = Some(filtered[next].id.clone());
             }
-            ui.small("Up/Down choose · Enter run · Escape close");
+            ui.small(crate::tr("Up/Down choose · Enter run · Escape close"));
             egui::ScrollArea::vertical()
                 .max_height((ctx.content_rect().height() - 180.).clamp(60., 360.))
                 .show(ui, |ui| {

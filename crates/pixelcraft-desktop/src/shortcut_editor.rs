@@ -435,7 +435,7 @@ impl PixelCraft {
             ui.horizontal(|ui| {
                 ui.monospace(binding);
                 if ShortcutChord::parse(binding).is_some_and(ShortcutChord::reserved) {
-                    ui.small("Reserved binding");
+                    ui.small(crate::tr("Reserved binding"));
                 } else if ui.pc_small_button("Remove").clicked() {
                     remove = Some(binding.clone());
                 }

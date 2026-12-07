@@ -215,7 +215,9 @@ impl PixelCraft {
                     self.session.doc.wraparound = wrap;
                     self.session.doc.palette_snap = snap;
                 }
-                ui.small("The seamless canvas uses the axes selected under View.");
+                ui.small(crate::tr(
+                    "The seamless canvas uses the axes selected under View.",
+                ));
                 ui.horizontal(|ui| {
                     if ui.pc_button("Import palette…").clicked() {
                         self.palette_file(false);
@@ -224,7 +226,9 @@ impl PixelCraft {
                         self.palette_file(true);
                     }
                 });
-                ui.small("HEX supports RGBA. JASC PAL and GIMP GPL store RGB.");
+                ui.small(crate::tr(
+                    "HEX supports RGBA. JASC PAL and GIMP GPL store RGB.",
+                ));
             }
             WorkflowPage::Brushes => {
                 let contiguous_label =
@@ -278,8 +282,8 @@ impl PixelCraft {
             WorkflowPage::ImportGrid => self.grid_import_ui(ui),
             WorkflowPage::Tags => {
                 self.export_scale_ui(ui);
-                ui.small("One file per tag. Frame timing and forward/reverse/ping-pong order are preserved.");
-                egui::ComboBox::from_label("Sheet engine preset")
+                ui.small(crate::tr("One file per tag. Frame timing and forward/reverse/ping-pong order are preserved."));
+                egui::ComboBox::from_label(crate::tr("Sheet engine preset"))
                     .selected_text(&self.studio.sheet.preset)
                     .show_ui(ui, |ui| {
                         for preset in SheetOptions::PRESETS {
@@ -357,7 +361,7 @@ impl PixelCraft {
                         "pixelcraft --mcp --live \"{}\"",
                         b.config.display()
                     ));
-                    ui.small("The private bridge file contains an access token. Inspect returns a revision; stale edits are rejected. Ctrl+Z undoes assistant edits.");
+                    ui.small(crate::tr("The private bridge file contains an access token. Inspect returns a revision; stale edits are rejected. Ctrl+Z undoes assistant edits."));
                 }
             }
             WorkflowPage::Recent => {

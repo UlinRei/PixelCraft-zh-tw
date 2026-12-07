@@ -1255,7 +1255,9 @@ impl PixelCraft {
                     self.studio.rotation_angle,
                 );
             if !within_budget {
-                ui.small("Large RotSprite rotations preview and apply in the background.");
+                ui.small(crate::tr(
+                    "Large RotSprite rotations preview and apply in the background.",
+                ));
             }
             let transform = Transform::RotateAround {
                 degrees: self.studio.rotation_angle,
@@ -1647,7 +1649,7 @@ impl PixelCraft {
                 });
                 if resize.resample {
                     use workflows::SpriteResampling::{Bilinear, Nearest, RotSprite};
-                    egui::ComboBox::from_label("Resampling")
+                    egui::ComboBox::from_label(crate::tr("Resampling"))
                         .selected_text(match resize.method {
                             Nearest => "Nearest neighbor",
                             Bilinear => "Bilinear",
@@ -1661,7 +1663,7 @@ impl PixelCraft {
                 } else {
                     let old_anchor = resize.anchor;
                     let old_offset = resize.offset_from(old);
-                    egui::ComboBox::from_label("Anchor")
+                    egui::ComboBox::from_label(crate::tr("Anchor"))
                         .selected_text(CANVAS_ANCHORS[resize.anchor])
                         .show_ui(ui, |ui| {
                             for (anchor, name) in CANVAS_ANCHORS.into_iter().enumerate() {
@@ -1766,7 +1768,7 @@ impl PixelCraft {
                             .range(0..=MAX_DIMENSION)
                             .prefix(crate::tr("Columns ")),
                     );
-                    ui.small("0 uses automatic columns");
+                    ui.small(crate::tr("0 uses automatic columns"));
                 });
                 export = ui.pc_button("Save PNG…").clicked();
             });
@@ -1809,7 +1811,7 @@ impl PixelCraft {
                     return;
                 }
                 self.studio.tile_browser_set = self.studio.tile_browser_set.min(self.session.doc.tilesets.len() - 1);
-                egui::ComboBox::from_label("Tileset")
+                egui::ComboBox::from_label(crate::tr("Tileset"))
                     .selected_text(&self.session.doc.tilesets[self.studio.tile_browser_set].name)
                     .show_ui(ui, |ui| {
                         for (index, set) in self.session.doc.tilesets.iter().enumerate() {
@@ -1931,7 +1933,7 @@ impl PixelCraft {
                     (WrapAxes::VERTICAL, "Vertical"),
                     (WrapAxes::BOTH, "Both axes"),
                 ];
-                egui::ComboBox::from_label("Seamless canvas")
+                egui::ComboBox::from_label(crate::tr("Seamless canvas"))
                     .selected_text(modes.iter().find(|(mode, _)| *mode == axes).map_or("Off", |(_, label)| *label))
                     .show_ui(ui, |ui| {
                         for (mode, label) in modes {
@@ -2023,7 +2025,9 @@ impl PixelCraft {
                     ui.label(crate::tr("Tile height"));
                     ui.add(egui::DragValue::new(&mut dialog.height).range(1..=MAX_DIMENSION));
                 });
-                ui.small("Identical tiles share one tileset entry across frames.");
+                ui.small(crate::tr(
+                    "Identical tiles share one tileset entry across frames.",
+                ));
                 ui.horizontal(|ui| {
                     apply = ui.pc_button("Convert").clicked();
                     cancel = ui.pc_button("Cancel").clicked();
@@ -2165,7 +2169,7 @@ impl PixelCraft {
                         }
                     });
                     ui.pc_checkbox(&mut self.studio.outline_corners, "Include diagonal neighbors in outline");
-                    ui.small("Outline/shadow use the active color and selection. Shadow uses the movement X/Y offsets above.");
+                    ui.small(crate::tr("Outline/shadow use the active color and selection. Shadow uses the movement X/Y offsets above."));
                     ui.separator();
                     ui.small(&self.studio.recovery_status);
                 });
@@ -2242,8 +2246,14 @@ impl PixelCraft {
                 .show(ui,|ui| {
                 self.export_scale_ui(ui);
                 let layout = &mut self.studio.sheet.layout;
-                egui::ComboBox::from_label("Layout")
-                    .selected_text(format!("{layout:?}"))
+                egui::ComboBox::from_label(crate::tr("Layout"))
+                    .selected_text(crate::tr(match layout {
+                        SheetLayout::Rows => "Rows",
+                        SheetLayout::Columns => "Columns",
+                        SheetLayout::Horizontal => "Horizontal strip",
+                        SheetLayout::Vertical => "Vertical strip",
+                        SheetLayout::Packed => "Packed",
+                    }))
                     .show_ui(ui, |ui| {
                         for (kind, label) in [
                             (SheetLayout::Rows, "Rows"),
@@ -2270,8 +2280,8 @@ impl PixelCraft {
                     let options = &mut self.studio.sheet;
                     for (label, setting) in [("Width ", &mut options.width), ("Height ", &mut options.height)] {
                         let mut value = setting.unwrap_or(0);
-                        let input = egui::DragValue::new(&mut value).range(0..=MAX_DIMENSION).prefix(label)
-                            .custom_formatter(|value, _| if value == 0.0 { "Auto".to_owned() } else { format!("{value:.0}") })
+                        let input = egui::DragValue::new(&mut value).range(0..=MAX_DIMENSION).prefix(crate::tr(label))
+                            .custom_formatter(|value, _| if value == 0.0 { crate::tr("Auto") } else { format!("{value:.0}") })
                             .custom_parser(|text| if text.eq_ignore_ascii_case("auto") { Some(0.0) } else { text.parse().ok() });
                         if ui.add(input).on_hover_text(crate::tr("Canvas size before export scaling. Zero fits the samples automatically.")).changed() {
                             *setting = (value > 0).then_some(value);
@@ -2289,7 +2299,7 @@ impl PixelCraft {
                             .add(
                                 egui::DragValue::new(&mut value)
                                     .range(0..=256)
-                                    .prefix(label),
+                                    .prefix(crate::tr(label)),
                             )
                             .changed()
                         {
@@ -2311,10 +2321,10 @@ impl PixelCraft {
                 if tag.is_some_and(|index| index >= self.session.doc.tags.len()) {
                     *tag = None;
                 }
-                egui::ComboBox::from_label("Tag")
+                egui::ComboBox::from_label(crate::tr("Tag"))
                     .selected_text(
                         tag.and_then(|i| self.session.doc.tags.get(i))
-                            .map_or("All tags", |tag| tag.name.as_str()),
+                            .map_or_else(|| crate::tr("All tags"), |tag| tag.name.clone()),
                     )
                     .show_ui(ui, |ui| {
                         ui.pc_selectable_value(tag, None, "All tags");
@@ -2359,7 +2369,7 @@ impl PixelCraft {
                         "{count} selected · groups include visible descendants"
                     )));
                 }
-                egui::ComboBox::from_label("Engine preset")
+                egui::ComboBox::from_label(crate::tr("Engine preset"))
                     .selected_text(&self.studio.sheet.preset)
                     .show_ui(ui, |ui| {
                         for preset in SheetOptions::PRESETS {
@@ -2378,8 +2388,12 @@ impl PixelCraft {
                     *slice = None;
                 }
                 if !self.session.doc.slices.is_empty() {
-                    egui::ComboBox::from_label("Crop to slice")
-                        .selected_text(slice.as_deref().unwrap_or("Whole sprite"))
+                    egui::ComboBox::from_label(crate::tr("Crop to slice"))
+                        .selected_text(
+                            slice
+                                .as_deref()
+                                .map_or_else(|| crate::tr("Whole sprite"), str::to_owned),
+                        )
                         .show_ui(ui, |ui| {
                             ui.pc_selectable_value(slice, None, "Whole sprite");
                             for item in &self.session.doc.slices {
@@ -2403,13 +2417,13 @@ impl PixelCraft {
                         egui::TextEdit::singleline(&mut self.studio.sheet.tag_template)
                             .hint_text("{tag}"),
                     );
-                    ui.small("Leave the fields blank to use the generated names.");
+                    ui.small(crate::tr("Leave the fields blank to use the generated names."));
                 });
                 let options = self.sprite_sheet_options();
                 let slice = self.studio.sheet_slice.as_deref();
                 let summary = interchange::sheet_export_summary(&self.session.doc, &options, slice)
                     .map(|(count, dimensions)| {
-                        let count = format!("{count} samples");
+                        let count = crate::tr(&format!("{count} samples"));
                         match dimensions {
                             Some([w, h]) => format!("{w} × {h} · {count}"),
                             None => count,

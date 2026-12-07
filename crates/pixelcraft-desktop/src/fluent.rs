@@ -548,7 +548,7 @@ impl PixelCraft {
 
         let mut reorder = None;
         ui.collapsing(self.translate_ui("inspector.document-palette", "Document palette"), |ui| {
-            ui.small("Shift-click selects a range. Ctrl/Cmd-click toggles a swatch.");
+            ui.small(crate::tr("Shift-click selects a range. Ctrl/Cmd-click toggles a swatch."));
             let palette = if self.session.doc.color_mode == ColorMode::Indexed {
                 self.session.doc.editing_palette(self.session.layer, self.session.frame)
             } else {
@@ -823,7 +823,7 @@ impl PixelCraft {
                 ui.label(self.translate_ui("inspector.from-artwork", "From artwork"));
                 let colors = self.sprite_colors();
                 if colors.is_empty() {
-                    ui.small("Draw to add colors here.");
+                    ui.small(crate::tr("Draw to add colors here."));
                 }
                 let side = ((ui.available_width() - 16.) / 5.).clamp(20., 30.);
                 egui::Grid::new("sprite_colors")

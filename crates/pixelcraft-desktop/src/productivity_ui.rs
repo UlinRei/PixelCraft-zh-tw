@@ -626,7 +626,9 @@ impl PixelCraft {
                     .prefix(crate::tr("Custom ")),
             );
         });
-        ui.small("Nearest-neighbor scaling for PNG, BMP, sprite sheets, GIF and MP4.");
+        ui.small(crate::tr(
+            "Nearest-neighbor scaling for PNG, BMP, sprite sheets, GIF and MP4.",
+        ));
     }
     pub(super) fn set_editor_density(&mut self, comfortable: bool) {
         self.power.preferences.comfortable = comfortable;
@@ -777,7 +779,7 @@ impl PixelCraft {
                 PaletteSort::Alpha => "Alpha",
                 PaletteSort::Name => "Swatch name",
             };
-            egui::ComboBox::from_label("Sort by").selected_text(name(self.power.palette_sort)).show_ui(ui, |ui| {
+            egui::ComboBox::from_label(crate::tr("Sort by")).selected_text(name(self.power.palette_sort)).show_ui(ui, |ui| {
                 for sort in [PaletteSort::Hue, PaletteSort::Saturation, PaletteSort::Value, PaletteSort::Luminance, PaletteSort::Rgb, PaletteSort::Alpha, PaletteSort::Name] {
                     ui.pc_selectable_value(&mut self.power.palette_sort, sort, name(sort));
                 }
@@ -794,7 +796,7 @@ impl PixelCraft {
                 crate::api::workflows::RampInterpolation::Rgb => "RGB",
                 crate::api::workflows::RampInterpolation::Hue => "Hue",
             };
-            egui::ComboBox::from_label("Ramp interpolation")
+            egui::ComboBox::from_label(crate::tr("Ramp interpolation"))
                 .selected_text(interpolation(self.power.ramp_interpolation))
                 .show_ui(ui, |ui| {
                     for mode in [crate::api::workflows::RampInterpolation::Rgb, crate::api::workflows::RampInterpolation::Hue] {
@@ -826,7 +828,7 @@ impl PixelCraft {
             if ui.pc_button("Replace selected span").clicked() {
                 self.replace_palette_ramp();
             }
-            ui.small("Swatch numbers start at 0. Replacing the span maps indexed pixels to the corresponding shade in the ramp.");
+            ui.small(crate::tr("Swatch numbers start at 0. Replacing the span maps indexed pixels to the corresponding shade in the ramp."));
         });
     }
 
@@ -2051,7 +2053,7 @@ impl PixelCraft {
             GridOrder::RowMajor => "Row-major",
             GridOrder::ColumnMajor => "Column-major",
         };
-        egui::ComboBox::from_label("Cell order")
+        egui::ComboBox::from_label(crate::tr("Cell order"))
             .selected_text(order_label)
             .show_ui(ui, |ui| {
                 ui.pc_selectable_value(&mut options.order, GridOrder::RowMajor, "Row-major");
@@ -2371,7 +2373,9 @@ impl PixelCraft {
                 ui.colored_label(Color32::RED, error);
             }
             None => {
-                ui.small("Preview the packed image and its dimensions before saving.");
+                ui.small(crate::tr(
+                    "Preview the packed image and its dimensions before saving.",
+                ));
             }
         }
     }
