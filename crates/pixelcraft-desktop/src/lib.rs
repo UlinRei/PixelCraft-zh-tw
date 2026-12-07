@@ -7692,10 +7692,11 @@ impl PixelCraft {
                 });
             });
         self.fluent_context(ui);
+        let status_height = (ui.text_style_height(&egui::TextStyle::Body) + 10.).max(28.);
         egui::Panel::bottom("status")
-            .exact_size(24.)
+            .exact_size(status_height)
             .show(ui, |ui| {
-                ui.horizontal(|ui| {
+                ui.horizontal_centered(|ui| {
                     ui.label(RichText::new(crate::tr(&self.status)).size(14.))
                         .on_hover_text(crate::tr(&self.status));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
