@@ -85,7 +85,7 @@ impl PixelCraft {
                 }
                 _ => "sRGB",
             };
-            ui.label(format!("Current profile · {current}"));
+            ui.label(crate::tr(&format!("Current profile · {current}")));
             ui.add_enabled_ui(dialog.pending.is_none(), |ui| {
                 ui.horizontal_wrapped(|ui| {
                     if ui.pc_button("Choose ICC profile…").clicked()
@@ -104,12 +104,12 @@ impl PixelCraft {
                     .as_deref()
                     .and_then(Path::file_name)
                     .map_or_else(|| "sRGB".into(), |name| name.to_string_lossy());
-                ui.label(format!("Target profile · {target}"));
+                ui.label(crate::tr(&format!("Target profile · {target}")));
                 ui.horizontal(|ui| {
                     if ui
                         .pc_button("Assign profile")
                         .on_hover_text(
-                            "Keep the stored pixel values and change their interpretation.",
+                            crate::tr("Keep the stored pixel values and change their interpretation."),
                         )
                         .clicked()
                     {
@@ -117,7 +117,7 @@ impl PixelCraft {
                     }
                     if ui
                         .pc_button("Convert profile")
-                        .on_hover_text("Transform pixels and palettes to retain their appearance.")
+                        .on_hover_text(crate::tr("Transform pixels and palettes to retain their appearance."))
                         .clicked()
                     {
                         operation = Some(true);

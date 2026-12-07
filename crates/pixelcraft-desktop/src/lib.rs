@@ -63,8 +63,138 @@ use std::{
 const BUILTIN_ZH_TW_LANGUAGE: &str =
     include_str!("../../../extensions/pixelcraft-zh-tw-desktop/language.ini");
 
+#[derive(Default)]
+struct GlobalLanguage {
+    map: std::collections::BTreeMap<String, String>,
+    /// `ui.t.` 樣板（鍵含 `{}`／`{名稱}`）：(鍵, 以佔位符切開的固定片段)
+    templates: Vec<(String, Vec<String>)>,
+}
+impl GlobalLanguage {
+    fn extend(&mut self, extra: std::collections::BTreeMap<String, String>) {
+        self.map.extend(extra);
+        self.templates = self
+            .map
+            .keys()
+            .filter_map(|key| key.strip_prefix("ui.t."))
+            .filter(|key| key.contains('{'))
+            .map(|key| (key.to_owned(), split_placeholders(key).0))
+            .collect();
+    }
+}
+/// 將 `Saved {}` 切成 (["Saved ", ""], ["{}"])。
+fn split_placeholders(template: &str) -> (Vec<String>, Vec<String>) {
+    let (mut pieces, mut holes) = (vec![String::new()], Vec::new());
+    let mut rest = template;
+    while let Some(open) = rest.find('{') {
+        match rest[open..].find('}') {
+            Some(close) => {
+                pieces.last_mut().unwrap().push_str(&rest[..open]);
+                holes.push(rest[open..open + close + 1].to_owned());
+                pieces.push(String::new());
+                rest = &rest[open + close + 1..];
+            }
+            None => break,
+        }
+    }
+    pieces.last_mut().unwrap().push_str(rest);
+    (pieces, holes)
+}
+/// 以樣板比對 `text`，成功時回傳 (佔位符名稱, 擷取文字) 清單。
+fn match_template(pieces: &[String], holes: &[String], text: &str) -> Option<Vec<(String, String)>> {
+    let first = pieces.first()?;
+    let mut rest = text.strip_prefix(first.as_str())?;
+    let mut captures = Vec::new();
+    for (index, hole) in holes.iter().enumerate() {
+        let next = &pieces[index + 1];
+        let last = index + 1 == holes.len();
+        let end = if last {
+            if !rest.ends_with(next.as_str()) {
+                return None;
+            }
+            rest.len() - next.len()
+        } else if next.is_empty() {
+            return None;
+        } else {
+            rest.find(next.as_str())?
+        };
+        captures.push((hole.clone(), rest[..end].to_owned()));
+        rest = &rest[end + next.len()..];
+    }
+    rest.is_empty().then_some(captures)
+}
+fn fill_placeholders(value: &str, captures: &[(String, String)]) -> String {
+    let (pieces, holes) = split_placeholders(value);
+    let mut positional = 0;
+    let mut out = pieces[0].clone();
+    for (index, hole) in holes.iter().enumerate() {
+        let text = if hole == "{}" {
+            let text = captures.get(positional).map(|c| c.1.as_str());
+            positional += 1;
+            text
+        } else {
+            captures
+                .iter()
+                .find(|c| &c.0 == hole)
+                .or_else(|| captures.get(index))
+                .map(|c| c.1.as_str())
+        };
+        out.push_str(text.unwrap_or(""));
+        out.push_str(&pieces[index + 1]);
+    }
+    out
+}
+
+static GLOBAL_LANGUAGE: std::sync::LazyLock<std::sync::RwLock<GlobalLanguage>> =
+    std::sync::LazyLock::new(|| {
+        let mut language = GlobalLanguage::default();
+        language.extend(
+            crate::api::contributions::language(BUILTIN_ZH_TW_LANGUAGE.as_bytes())
+                .unwrap_or_default(),
+        );
+        std::sync::RwLock::new(language)
+    });
+
+/// 以英文原文查詢翻譯（語言檔 `[ui.t]` 區段，鍵名即英文原文）。
+/// 鍵可含 `{}`／`{名稱}` 佔位符以比對動態文字。找不到時原樣回傳，
+/// 因此可安全套用在任何顯示文字上。
+pub(crate) fn tr(text: &str) -> String {
+    #[cfg(test)]
+    {
+        text.to_owned()
+    }
+    #[cfg(not(test))]
+    {
+        if text.trim().is_empty() {
+            return text.to_owned();
+        }
+        let Ok(language) = GLOBAL_LANGUAGE.read() else {
+            return text.to_owned();
+        };
+        // INI 會裁掉鍵與值前後空白、並以 \n 表示換行，查詢時比照處理後再補回空白。
+        let body = text.trim();
+        let lead = &text[..text.len() - text.trim_start().len()];
+        let trail = &text[text.trim_end().len()..];
+        let key = body.replace('\n', "\\n");
+        if let Some(value) = language.map.get(&format!("ui.t.{key}")) {
+            return format!("{lead}{value}{trail}");
+        }
+        for (template, pieces) in &language.templates {
+            let (_, holes) = split_placeholders(template);
+            if let Some(captures) = match_template(pieces, &holes, body) {
+                if let Some(value) = language.map.get(&format!("ui.{}", format!("t.{template}"))) {
+                    return format!("{lead}{}{trail}", fill_placeholders(value, &captures));
+                }
+            }
+        }
+        text.to_owned()
+    }
+}
+
 fn merge_language(base: &mut std::collections::BTreeMap<String, String>, bytes: &[u8]) {
     if let Ok(extra) = crate::api::contributions::language(bytes) {
+        if let Ok(mut global) = GLOBAL_LANGUAGE.write() {
+            global.extend(extra.clone());
+        }
         base.extend(extra);
     }
 }
@@ -2114,7 +2244,7 @@ impl PixelCraft {
         Ok(())
     }
     fn slice_controls(&self, ui: &mut egui::Ui, doc: &mut Document) {
-        ui.collapsing("Slices and pivots", |ui| {
+        ui.collapsing(crate::tr("Slices and pivots"), |ui| {
             if ui.pc_button("Add slice from selection").clicked() {
                 let bounds = self.selection_bounds();
                 doc.slices.push(SpriteSlice {
@@ -2159,8 +2289,8 @@ impl PixelCraft {
                         }
                         if let Some(pivot) = &mut key.pivot {
                             ui.horizontal(|ui| {
-                                ui.add(egui::DragValue::new(&mut pivot[0]).prefix("Pivot X "));
-                                ui.add(egui::DragValue::new(&mut pivot[1]).prefix("Pivot Y "));
+                                ui.add(egui::DragValue::new(&mut pivot[0]).prefix(crate::tr("Pivot X ")));
+                                ui.add(egui::DragValue::new(&mut pivot[1]).prefix(crate::tr("Pivot Y ")));
                             });
                         }
                         if ui.pc_button("Remove current slice key").clicked() {
@@ -2225,12 +2355,13 @@ impl PixelCraft {
             return;
         }
         self.power.property_target = Some(target);
-        let title = match self.power.property_page {
-            PropertyPage::Sprite => "Sprite properties",
-            PropertyPage::Layer => "Layer properties",
-            PropertyPage::Frame => "Frame and animation properties",
-            PropertyPage::Tileset => "Tileset tools",
+        let (title_key, title_fallback) = match self.power.property_page {
+            PropertyPage::Sprite => ("properties.sprite", "Sprite properties"),
+            PropertyPage::Layer => ("properties.layer", "Layer properties"),
+            PropertyPage::Frame => ("properties.frame", "Frame and animation properties"),
+            PropertyPage::Tileset => ("properties.tileset", "Tileset tools"),
         };
+        let title = self.translate_ui(title_key, title_fallback);
         let mut edited = self.session.doc.clone();
         let mut import = false;
         let mut capture = false;
@@ -2240,47 +2371,47 @@ impl PixelCraft {
         let mut grayscale_conversion = false;
         let mut rgba_conversion = false;
         let mut remove_tag = None;
-        let footer_key = egui::Id::new(("properties-footer-id", title));
-        let close = fluent::modal_dialog_sized(ctx, title, 550., |ui| {
-            let mut outside = vec![egui::Id::new(("editor-dialog", title)).with("close")];
+        let footer_key = egui::Id::new(("properties-footer-id", title.clone()));
+        let close = fluent::modal_dialog_sized(ctx, &title, 550., |ui| {
+            let mut outside = vec![egui::Id::new(("editor-dialog", title.clone())).with("close")];
             if let Some(id) = ctx.data(|data| data.get_temp::<egui::Id>(footer_key)) {
                 outside.push(id);
             }
-            let _scroll = egui::ScrollArea::vertical().id_salt(("properties",title))
+            let _scroll = egui::ScrollArea::vertical().id_salt(("properties",title.clone()))
                 .max_height((ctx.content_rect().height() - 145.).max(48.))
                 .show(ui, |ui| {
             match self.power.property_page {
                 PropertyPage::Sprite => {
-            ui.heading("Color & project");let mut mode=edited.color_mode;
-            egui::ComboBox::from_label("Color mode").selected_text(format!("{:?}",mode)).show_ui(ui,|ui|{for value in [ColorMode::Rgba,ColorMode::Indexed,ColorMode::Grayscale]{ui.pc_selectable_value(&mut mode,value,format!("{:?}",value));}});if mode!=edited.color_mode{if mode==ColorMode::Indexed{indexed_options=true;}else if mode==ColorMode::Grayscale{grayscale_conversion=true;}else{rgba_conversion=true;}}
-            if ui.pc_button("Palette and Color Conversion…").clicked(){indexed_options=true;}
-            let mut palette_size=edited.palette.len();ui.add(egui::DragValue::new(&mut palette_size).range(1..=256).prefix("Palette entries "));if palette_size!=edited.palette.len(){edited.palette.resize(palette_size,[0,0,0,255]);edited.palette_names.resize(palette_size,String::new());for p in &mut edited.frame_palettes{p.resize(palette_size,[0,0,0,255]);}let mode=edited.color_mode;edited.set_color_mode(mode);self.palette_index=self.palette_index.min(palette_size-1);}
-            ui.small(format!("Canvas: {} × {} · Limit: 16384 per side, 128 million pixels across layers and frames",edited.width,edited.height));
+            ui.heading(self.translate_ui("properties.color-project", "Color & project"));let mut mode=edited.color_mode;
+            egui::ComboBox::from_label(self.translate_ui("properties.color-mode", "Color mode")).selected_text(format!("{:?}",mode)).show_ui(ui,|ui|{for value in [ColorMode::Rgba,ColorMode::Indexed,ColorMode::Grayscale]{ui.pc_selectable_value(&mut mode,value,format!("{:?}",value));}});if mode!=edited.color_mode{if mode==ColorMode::Indexed{indexed_options=true;}else if mode==ColorMode::Grayscale{grayscale_conversion=true;}else{rgba_conversion=true;}}
+            if ui.pc_button(self.translate_ui("properties.palette-conversion", "Palette and Color Conversion…")).clicked(){indexed_options=true;}
+            let mut palette_size=edited.palette.len();ui.add(egui::DragValue::new(&mut palette_size).range(1..=256).prefix(self.translate_ui("properties.palette-entries", "Palette entries ")));if palette_size!=edited.palette.len(){edited.palette.resize(palette_size,[0,0,0,255]);edited.palette_names.resize(palette_size,String::new());for p in &mut edited.frame_palettes{p.resize(palette_size,[0,0,0,255]);}let mode=edited.color_mode;edited.set_color_mode(mode);self.palette_index=self.palette_index.min(palette_size-1);}
+            ui.small(crate::tr(&format!("Canvas: {} × {} · Limit: 16384 per side, 128 million pixels across layers and frames",edited.width,edited.height)));
             let mut aspect = edited.pixel_aspect();
             ui.horizontal(|ui| {
-                ui.label("Pixel aspect ratio");
-                ui.add(egui::DragValue::new(&mut aspect[0]).range(1..=255).prefix("Width "));
-                ui.add(egui::DragValue::new(&mut aspect[1]).range(1..=255).prefix("Height "));
+                ui.label(self.translate_ui("properties.pixel-aspect", "Pixel aspect ratio"));
+                ui.add(egui::DragValue::new(&mut aspect[0]).range(1..=255).prefix(self.translate_ui("properties.width", "Width ")));
+                ui.add(egui::DragValue::new(&mut aspect[1]).range(1..=255).prefix(self.translate_ui("properties.height", "Height ")));
             });
             if aspect != edited.pixel_aspect() {
                 edited.pixel_aspect = Some(aspect);
             }
-            ui.collapsing("Drawing grid", |ui| {
+            ui.collapsing(self.translate_ui("properties.drawing-grid", "Drawing grid"), |ui| {
                 let mut grid = edited.drawing_grid();
                 Self::drawing_grid_controls(ui, &mut grid);
                 if grid != edited.drawing_grid() {
                     edited.drawing_grid = Some(grid);
                 }
             });
-            ui.small(format!("Preserved: {} metadata chunks · {} profile bytes · {} off-canvas pixels",edited.metadata.len(),edited.color_profile.len(),edited.layers.iter().flat_map(|l|&l.cel_meta).map(|m|m.outside.len()).sum::<usize>()));
+            ui.small(crate::tr(&format!("Preserved: {} metadata chunks · {} profile bytes · {} off-canvas pixels",edited.metadata.len(),edited.color_profile.len(),edited.layers.iter().flat_map(|l|&l.cel_meta).map(|m|m.outside.len()).sum::<usize>())));
             self.slice_controls(ui, &mut edited);
 
                 }
                 PropertyPage::Layer => {
                     let editable = self.session.doc.layer_unlocked(self.session.layer);
-                    if !editable { ui.label("Unlock this layer and its parent groups to edit its properties."); }
+                    if !editable { ui.label(crate::tr("Unlock this layer and its parent groups to edit its properties.")); }
                     ui.add_enabled_ui(editable, |ui| {
-            ui.separator();ui.heading("Active layer & cel");ui.label(&edited.layers[self.session.layer].name);
+            ui.separator();ui.heading(crate::tr("Active layer & cel"));ui.label(&edited.layers[self.session.layer].name);
             let mut blend=edited.layers[self.session.layer].blend;
             egui::ComboBox::from_label("Blend mode").selected_text(format!("{:?}",blend)).show_ui(ui,|ui|{for v in BlendMode::ALL{ui.pc_selectable_value(&mut blend,v,format!("{:?}",v));}});edited.layers[self.session.layer].blend=blend;
             let groups:Vec<_>=edited.layers.iter().enumerate().filter(|(i,l)|*i!=self.session.layer&&l.group).map(|(i,l)|(i,l.name.clone())).collect();
@@ -2288,21 +2419,21 @@ impl PixelCraft {
             egui::ComboBox::from_label("Group").selected_text(parent.and_then(|i|edited.layers.get(i)).map(|l|l.name.as_str()).unwrap_or("Root")).show_ui(ui,|ui|{ui.pc_selectable_value(&mut parent,None,"Root");for(i,name)in groups{ui.pc_selectable_value(&mut parent,Some(i),name);}});
             edited.layers[self.session.layer].parent=parent;
             ui.add(egui::Slider::new(&mut edited.layers[self.session.layer].cel_meta[self.session.frame].opacity,0..=255).text("Cel opacity"));
-            ui.add(egui::DragValue::new(&mut edited.layers[self.session.layer].cel_meta[self.session.frame].z_index).range(-32768..=32767).prefix("Cel order "));
+            ui.add(egui::DragValue::new(&mut edited.layers[self.session.layer].cel_meta[self.session.frame].z_index).range(-32768..=32767).prefix(crate::tr("Cel order ")));
             if ui.pc_button("+ New group").clicked(){add_group=true;}
 
                     });
                 }
                 PropertyPage::Tileset => {
-            ui.separator();ui.heading("Tilesets & tile layers");
-            ui.horizontal(|ui|{ui.add(egui::DragValue::new(&mut self.tile_size).range(1..=256).prefix("Tile size "));if ui.pc_button("Import PNG tilesheet…").clicked(){import=true;}
+            ui.separator();ui.heading(crate::tr("Tilesets & tile layers"));
+            ui.horizontal(|ui|{ui.add(egui::DragValue::new(&mut self.tile_size).range(1..=256).prefix(crate::tr("Tile size ")));if ui.pc_button("Import PNG tilesheet…").clicked(){import=true;}
 if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
             if !edited.tilesets.is_empty(){ui.horizontal(|ui|{if ui.pc_button("+ Tile layer from last tileset").clicked(){add_tile=true;}let mut tile_id = self.session.selected_tile & TILE_ID_MASK;
                     let tile_count = edited.layers[self.session.layer].tileset
                         .and_then(|index| edited.tilesets.get(index))
                         .or_else(|| edited.tilesets.last())
                         .map_or(1, |tileset| tileset.tiles.len().max(1));
-                    if ui.add(egui::DragValue::new(&mut tile_id).range(1..=tile_count as u32).prefix("Paint tile ")).changed() {
+                    if ui.add(egui::DragValue::new(&mut tile_id).range(1..=tile_count as u32).prefix(crate::tr("Paint tile "))).changed() {
                         self.session.selected_tile = tile_id;
                     }});}
             ui.horizontal_wrapped(|ui| {
@@ -2310,15 +2441,15 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
                 ui.pc_selectable_value(&mut self.tile_pixel_mode, Some(TilePixelEdit::Shared), "Edit shared tile pixels");
                 ui.pc_selectable_value(&mut self.tile_pixel_mode, Some(TilePixelEdit::ReuseVariant), "Reuse placement variant");
                 ui.pc_selectable_value(&mut self.tile_pixel_mode, Some(TilePixelEdit::CreateVariant), "Always create variant")
-                    .on_hover_text("Create one independent tile for each changed placement in a stroke");
+                    .on_hover_text(crate::tr("Create one independent tile for each changed placement in a stroke"));
             });
 
                 }
                 PropertyPage::Frame => {
-                    ui.label(format!("Frame {}", self.session.frame + 1));
-                    ui.add(egui::DragValue::new(&mut edited.durations[self.session.frame]).range(1..=65535).prefix("Duration ").suffix(" ms"));
-            ui.separator();ui.heading("Named animation ranges");ui.horizontal(|ui|{ui.text_edit_singleline(&mut self.tag_name);if ui.pc_button("+ Range").clicked(){edited.tags.push(FrameTag{editor_id: Default::default(),name:self.tag_name.clone(),from:self.session.frame,to:self.session.frame,direction:0, repeat:0,color:[110,170,220]});}});
-            for(i,t)in edited.tags.iter_mut().enumerate(){ui.horizontal(|ui|{ui.text_edit_singleline(&mut t.name);let mut from=t.from+1;let mut to=t.to+1;ui.add(egui::DragValue::new(&mut from).range(1..=edited.durations.len()).prefix("From "));ui.add(egui::DragValue::new(&mut to).range(from..=edited.durations.len()).prefix("To "));t.from=from-1;t.to=to.max(from)-1;if ui_icons::button(ui, "trash", "Remove range", false, false).clicked(){remove_tag=Some(i);}});ui.horizontal(|ui|{egui::ComboBox::from_id_salt(("direction",i)).selected_text(["Forward","Reverse","Ping-pong","Ping-pong reverse"][t.direction as usize]).show_ui(ui,|ui|{for (d,name)in ["Forward","Reverse","Ping-pong","Ping-pong reverse"].iter().enumerate(){ui.pc_selectable_value(&mut t.direction,d as u8,*name);}});if ui_icons::button(ui,"tag","Use for playback",self.active_tag==Some(i),false).clicked(){self.active_tag=Some(i);self.session.frame=if t.direction==1||t.direction==3{t.to}else{t.from};self.playback_reverse=t.direction==3;}});}
+                    ui.label(crate::tr(&format!("Frame {}", self.session.frame + 1)));
+                    ui.add(egui::DragValue::new(&mut edited.durations[self.session.frame]).range(1..=65535).prefix(crate::tr("Duration ")).suffix(" ms"));
+            ui.separator();ui.heading(crate::tr("Named animation ranges"));ui.horizontal(|ui|{ui.text_edit_singleline(&mut self.tag_name);if ui.pc_button("+ Range").clicked(){edited.tags.push(FrameTag{editor_id: Default::default(),name:self.tag_name.clone(),from:self.session.frame,to:self.session.frame,direction:0, repeat:0,color:[110,170,220]});}});
+            for(i,t)in edited.tags.iter_mut().enumerate(){ui.horizontal(|ui|{ui.text_edit_singleline(&mut t.name);let mut from=t.from+1;let mut to=t.to+1;ui.add(egui::DragValue::new(&mut from).range(1..=edited.durations.len()).prefix(crate::tr("From ")));ui.add(egui::DragValue::new(&mut to).range(from..=edited.durations.len()).prefix(crate::tr("To ")));t.from=from-1;t.to=to.max(from)-1;if ui_icons::button(ui, "trash", "Remove range", false, false).clicked(){remove_tag=Some(i);}});ui.horizontal(|ui|{egui::ComboBox::from_id_salt(("direction",i)).selected_text(["Forward","Reverse","Ping-pong","Ping-pong reverse"][t.direction as usize]).show_ui(ui,|ui|{for (d,name)in ["Forward","Reverse","Ping-pong","Ping-pong reverse"].iter().enumerate(){ui.pc_selectable_value(&mut t.direction,d as u8,*name);}});if ui_icons::button(ui,"tag","Use for playback",self.active_tag==Some(i),false).clicked(){self.active_tag=Some(i);self.session.frame=if t.direction==1||t.direction==3{t.to}else{t.from};self.playback_reverse=t.direction==3;}});}
             if ui.pc_button("Use all frames for playback").clicked(){self.active_tag=None;}ui.small("Range names, endpoints and playback direction are saved in the project.");
                 }
             }
@@ -2335,7 +2466,7 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
             });
             ui.separator();
             let done = ui
-                .push_id(("properties-footer", title), |ui| ui.pc_button("Done"))
+                .push_id(("properties-footer", title.clone()), |ui| ui.pc_button(self.translate_ui("common.done", "Done")))
                 .inner;
             ctx.data_mut(|data| data.insert_temp(footer_key, done.id));
             done.clicked()
@@ -2501,7 +2632,7 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
         let can_jump = !self.dialog_open();
         let current = self.session.undo.len();
         let total = current + self.session.redo.len();
-        egui::Window::new("Undo History")
+        egui::Window::new(crate::tr("Undo History")).id(egui::Id::new("Undo History"))
             .open(&mut open)
             .default_width(275.)
             .show(ctx, |ui| {
@@ -3870,7 +4001,7 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
                                 menu_ui::scroll_menu(ui, |ui| {
                                     let entries = self.recent_file_entries();
                                     if entries.is_empty() {
-                                        ui.label("No recent files yet");
+                                        ui.label(crate::tr("No recent files yet"));
                                     }
                                     for (path, label, available) in entries {
                                         let response = ui
@@ -3899,9 +4030,9 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
                             let open = self.inspector_open;
                             if ui
                                 .button(if open {
-                                    "Hide inspector"
+                                    crate::tr("Hide inspector")
                                 } else {
-                                    "Show inspector"
+                                    crate::tr("Show inspector")
                                 })
                                 .clicked()
                             {
@@ -3910,16 +4041,16 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
                             }
                             if ui
                                 .button(if self.preview_settings.visible {
-                                    "Hide Preview"
+                                    crate::tr("Hide Preview")
                                 } else {
-                                    "Show Preview"
+                                    crate::tr("Show Preview")
                                 })
                                 .clicked()
                             {
                                 self.toggle_preview_visibility();
                                 ui.close();
                             }
-                            ui.menu_button("Density", |ui| {
+                            ui.menu_button(crate::tr("Density"), |ui| {
                                 self.density_options(ui);
                             });
                             ui_icons::submenu(ui, "theme", "Theme", |ui| {
@@ -3960,7 +4091,7 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
                     ui.visuals().text_color(),
                 );
                 let github = github
-                    .on_hover_text("PixelCraft on GitHub")
+                    .on_hover_text(crate::tr("PixelCraft on GitHub"))
                     .on_hover_cursor(egui::CursorIcon::PointingHand);
                 if github.clicked() {
                     if let Some(url) = self.about_info.github_url() {
@@ -3985,16 +4116,16 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
                             notice.center(),
                             egui::Align2::CENTER_CENTER,
                             if self.downloaded_update.is_some() {
-                                "Update ready"
+                                crate::tr("Update ready")
                             } else {
-                                "New version found"
+                                crate::tr("New version found")
                             },
                             egui::FontId::proportional(14.),
                             Color32::from_rgb(241, 190, 93),
                         );
                         if ui
                             .interact(notice, egui::Id::new("update_notice"), Sense::click())
-                            .on_hover_text("Open update details")
+                            .on_hover_text(crate::tr("Open update details"))
                             .on_hover_cursor(egui::CursorIcon::PointingHand)
                             .clicked()
                         {
@@ -4469,7 +4600,7 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
             return;
         }
         let mut changed = None;
-        ui.menu_button("Tags", |ui| {
+        ui.menu_button(crate::tr("Tags"), |ui| {
             ui.small("0 repeats loops indefinitely in exports.");
             for (index, tag) in self.session.doc.tags.iter().enumerate() {
                 ui.push_id(index, |ui| {
@@ -4480,7 +4611,7 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
                             .add(
                                 egui::DragValue::new(&mut repeat)
                                     .range(0..=u16::MAX)
-                                    .prefix("Repeat "),
+                                    .prefix(crate::tr("Repeat ")),
                             )
                             .changed()
                         {
@@ -4616,7 +4747,7 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
                     }
                 })
                 .response
-                .on_hover_text("Playback speed for the timeline and preview");
+                .on_hover_text(crate::tr("Playback speed for the timeline and preview"));
             if self.playback_speed != speed {
                 self.last_tick = Instant::now();
                 self.playback_waiting_for_frame = false;
@@ -4631,11 +4762,11 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
                 a = Some("next")
             }
             ui.separator();
-            ui.label(format!(
+            ui.label(crate::tr(&format!(
                 "Frame {} / {}",
                 self.session.frame + 1,
                 self.session.doc.durations.len()
-            ));
+            )));
             if let Some(name) = self.session.doc.frame_name(self.session.frame) {
                 ui.add(egui::Label::new(name).truncate())
                     .on_hover_text(name);
@@ -5189,20 +5320,20 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
                 ui.close();
             }
             let selection = self.timeline_cel_selection();
-            ui.menu_button("Selected cels", |ui| {
+            ui.menu_button(crate::tr("Selected cels"), |ui| {
                 let Some(range) = selection.bounds() else {
                     return;
                 };
                 if let CelSelection::Individual(cells) = &selection {
-                    ui.label(format!("{} selected cels", cells.len()));
+                    ui.label(crate::tr(&format!("{} selected cels", cells.len())));
                 }
-                ui.label(format!(
+                ui.label(crate::tr(&format!(
                     "Layers {}–{}, frames {}–{}",
                     range.first_layer + 1,
                     range.last_layer + 1,
                     range.first_frame + 1,
                     range.last_frame + 1
-                ));
+                )));
                 if ui.pc_button("Clear cels").clicked() {
                     self.edit_timeline("Clear cels", |doc| doc.clear_selected_cels(&selection));
                     ui.close();
@@ -5245,21 +5376,21 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
                     ui.add(
                         egui::DragValue::new(&mut first_layer)
                             .range(1..=max_layer)
-                            .prefix("To layer "),
+                            .prefix(crate::tr("To layer ")),
                     );
                     ui.add(
                         egui::DragValue::new(&mut first_frame)
                             .range(1..=max_frame)
-                            .prefix("To frame "),
+                            .prefix(crate::tr("To frame ")),
                     );
                 });
                 target = (first_layer - 1, first_frame - 1);
                 self.timeline_destination = Some(target);
-                ui.label(format!(
+                ui.label(crate::tr(&format!(
                     "Destination ends at layer {}, frame {}",
                     first_layer + layer_span,
                     first_frame + frame_span
-                ));
+                )));
                 for (name, duplicate) in [("Move cels", false), ("Duplicate cels", true)] {
                     if ui.pc_button(name).clicked() {
                         self.place_timeline_cels(&selection, target, duplicate);
@@ -5272,7 +5403,7 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
                     ui.close();
                 }
             });
-            ui.menu_button("Position and opacity keyframe", |ui| {
+            ui.menu_button(crate::tr("Position and opacity keyframe"), |ui| {
                 let (layer, frame) = (self.session.layer, self.session.frame);
                 let mut key = self.session.doc.sampled_cel_key(layer, frame);
                 let mut changed = false;
@@ -5292,7 +5423,7 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
                         )
                         .changed();
                     changed |= ui
-                        .add(egui::DragValue::new(&mut key.opacity).prefix("Opacity "))
+                        .add(egui::DragValue::new(&mut key.opacity).prefix(crate::tr("Opacity ")))
                         .changed();
                 });
                 changed |= ui
@@ -5348,7 +5479,7 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
                 self.session.doc.layers[self.session.layer].link_duplicates = link_duplicates;
             }
             if self.session.doc.editable(self.session.layer) {
-                ui.menu_button("Link cel to frame", |ui| {
+                ui.menu_button(crate::tr("Link cel to frame"), |ui| {
                     for frame in 0..self.session.doc.durations.len() {
                         if frame != self.session.frame
                             && ui.pc_button(format!("Frame {}", frame + 1)).clicked()
@@ -5582,7 +5713,7 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
         let mut open = true;
         let mut apply = false;
         let mut cancel = false;
-        egui::Window::new("Drawing Grid")
+        egui::Window::new(crate::tr("Drawing Grid")).id(egui::Id::new("Drawing Grid"))
             .open(&mut open)
             .resizable(false)
             .show(ctx, |ui| {
@@ -6825,7 +6956,7 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
                     ui.label(label);
                 });
             }
-            ui.label("Scope");
+            ui.label(crate::tr("Scope"));
             ui.pc_checkbox(&mut request.all_layers, "All unlocked image layers");
             ui.pc_checkbox(&mut request.all_frames, "All frames");
             ui.add_enabled_ui(self.session.selection.is_some(), |ui| {
@@ -6842,7 +6973,7 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
                 apply = ui
                     .add_enabled(
                         request.source != request.replacement && (request.all_layers || editable),
-                        egui::Button::new("Replace"),
+                        egui::Button::new(crate::tr("Replace")),
                     )
                     .clicked();
                 apply || ui.pc_button("Cancel").clicked()
@@ -6901,12 +7032,12 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
                 } else {
                     (width, height)
                 };
-                ui.label(format!(
+                ui.label(crate::tr(&format!(
                     "{} × {} · {} animation frames",
                     dimensions.0,
                     dimensions.1,
                     self.session.doc.durations.len()
-                ));
+                )));
                 if ui.pc_button("Choose export location…").clicked() {
                     accept = true;
                     true
@@ -6927,7 +7058,7 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
         }
         if self.status.starts_with("Could not") || self.status.starts_with("Export failed") {
             if fluent::modal_dialog(ctx, "File operation failed", |ui| {
-                ui.label(&self.status);
+                ui.label(crate::tr(&self.status));
                 if ui.pc_button("Close").clicked() {
                     self.status = "Ready".into();
                     true
@@ -7053,7 +7184,7 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
             let mut done = false;
             let mut cancel = false;
             let dismissed = fluent::modal_dialog(ctx, "Rename frame", |ui| {
-                ui.label(format!("Frame {}", frame + 1));
+                ui.label(crate::tr(&format!("Frame {}", frame + 1)));
                 ui.add(egui::TextEdit::singleline(&mut name).char_limit(MAX_FRAME_NAME_CHARS));
                 ui.small("Leave blank to clear the name. Names are saved in .pixel projects and sheet/atlas metadata.");
                 ui.horizontal(|ui| {
@@ -7075,7 +7206,7 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
             let mut action = None;
             let mut change = None;
             let mut asset = None;
-            egui::Window::new("PixelCraft extensions")
+            egui::Window::new(crate::tr("PixelCraft extensions")).id(egui::Id::new("PixelCraft extensions"))
                 .open(&mut open)
                 .default_width(560.)
                 .show(ctx, |ui| {
@@ -7109,7 +7240,7 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
                         match manager.list() {
                             Ok(packages) => {
                                 if packages.is_empty() {
-                                    ui.label("No extensions installed yet.");
+                                    ui.label(crate::tr("No extensions installed yet."));
                                 }
                                 for p in packages {
                                     ui.horizontal(|ui| {
@@ -7185,13 +7316,13 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
                             }
                         }
                     } else {
-                        ui.label("Extension storage could not be created.");
+                        ui.label(crate::tr("Extension storage could not be created."));
                     }
                     ui.separator();
                     if !self.extension_error.is_empty() {
                         ui_icons::feedback(ui, "error", &self.extension_error);
                     }
-                    ui.label(&self.status);
+                    ui.label(crate::tr(&self.status));
                 });
             self.extensions_open = open;
             if let Some((id, enabled)) = change {
@@ -7224,20 +7355,20 @@ if ui.pc_button("Capture selection as tile").clicked(){capture=true;}});
         }
         if self.help {
             let mut close = false;
-            let dismissed = fluent::modal_dialog(ctx, "Help", |ui| {
+            let dismissed = fluent::modal_dialog(ctx, &self.translate_ui("help.title", "Help"), |ui| {
                 let max_height = (ctx.content_rect().height() - 112.).max(80.);
                 egui::ScrollArea::vertical().max_height(max_height).show(ui, |ui| {
-                    ui.strong("Draw, layer, animate");
-                    ui.label("B Pencil · E Eraser · G Fill · I Eyedropper\nL Line · U Rectangle · O Ellipse · M Selection · H Hand\nX Swap colors · Alt-click Pick color\nScroll Zoom · Middle drag Pan · Space Play\nCtrl+Z Undo · Ctrl+Y Redo · Ctrl+S Save");
+                    ui.strong(self.translate_ui("help.draw", "Draw, layer, animate"));
+                    ui.label(self.translate_ui("help.shortcuts", "B Pencil · E Eraser · G Fill · I Eyedropper\nL Line · U Rectangle · O Ellipse · M Selection · H Hand\nX Swap colors · Alt-click Pick color\nScroll Zoom · Middle drag Pan · Space Play\nCtrl+Z Undo · Ctrl+Y Redo · Ctrl+S Save"));
                     ui.separator();
-                    ui.label("Selections support copy, cut, paste and delete on the active layer. Paste starts at the selection's top-left, or the canvas origin.");
+                    ui.label(crate::tr("Selections support copy, cut, paste and delete on the active layer. Paste starts at the selection's top-left, or the canvas origin."));
                     ui.separator();
-                    ui.strong("File support");
-                    ui.label("Open PixelCraft projects, PNG and ASE sprites. Save .pixel projects or ASE sprites. Export PNG, sprite sheets, animated GIF and MP4.");
-                    ui.label("Properties in the Sprite menu opens color modes, groups, blend modes, cel opacity, tile editing and named animation ranges. ASE profiles, metadata and off-canvas image pixels are retained. Embedded ICC profiles are converted to sRGB for display; source pixels are retained.");
-                    ui.label("PixelCraft is standalone. Extensions install into its own data directory. Native asset packages provide themes, palettes and shortcuts. Automation uses the CLI and MCP interfaces.");
+                    ui.strong(self.translate_ui("help.file-support", "File support"));
+                    ui.label(crate::tr("Open PixelCraft projects, PNG and ASE sprites. Save .pixel projects or ASE sprites. Export PNG, sprite sheets, animated GIF and MP4."));
+                    ui.label(crate::tr("Properties in the Sprite menu opens color modes, groups, blend modes, cel opacity, tile editing and named animation ranges. ASE profiles, metadata and off-canvas image pixels are retained. Embedded ICC profiles are converted to sRGB for display; source pixels are retained."));
+                    ui.label(crate::tr("PixelCraft is standalone. Extensions install into its own data directory. Native asset packages provide themes, palettes and shortcuts. Automation uses the CLI and MCP interfaces."));
                 });
-                close = ui.pc_button("Close").clicked();
+                close = ui.pc_button(self.translate_ui("common.close", "Close")).clicked();
                 close
             });
             if close || dismissed {
@@ -7487,7 +7618,7 @@ impl PixelCraft {
                                                 egui::Image::new((t.id(), Vec2::splat(16.)))
                                                     .tint(ui.visuals().text_color()),
                                             )
-                                            .on_hover_text("Unsaved changes");
+                                            .on_hover_text(crate::tr("Unsaved changes"));
                                         }
                                         if ui_icons::button(ui, "closetab", "", false, false)
                                             .clicked()
@@ -7520,8 +7651,8 @@ impl PixelCraft {
             .exact_size(24.)
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new(&self.status).size(14.))
-                        .on_hover_text(&self.status);
+                    ui.label(RichText::new(crate::tr(&self.status)).size(14.))
+                        .on_hover_text(crate::tr(&self.status));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if let Some((x, y)) = self.hover {
                             ui.monospace(format!("{x}, {y}"));
@@ -11725,38 +11856,40 @@ impl PixelCraft {
             return;
         }
         let mut open = self.about;
-        egui::Window::new("About PixelCraft")
+        egui::Window::new(self.translate_ui("about.title", "About PixelCraft"))
             .open(&mut open)
             .collapsible(false)
             .resizable(false)
             .default_width(430.)
             .show(ctx, |ui| {
                 ui.heading("PixelCraft");
-                ui.label("Small pixels. Endless possibilities.");
+                ui.label(self.translate_ui("about.tagline", "Small pixels. Endless possibilities."));
                 ui.separator();
-                ui.label(format!("Developed by {}", self.about_info.developer));
+                ui.label(format!("{} {}", self.translate_ui("about.developed-by", "Developed by"), self.about_info.developer));
                 ui.horizontal(|ui| {
-                    ui.label("Made with");
+                    ui.label(crate::tr("Made with"));
                     ui.pc_hyperlink_to(
                         "Craft Anything",
                         "https://github.com/storytold/craft-anything",
                     );
-                    ui.label("by");
+                    ui.label(crate::tr("by"));
                     ui.pc_hyperlink_to("ArtCraft", "https://getartcraft.com/");
                 });
                 if let Some(url) = self.about_info.github_url() {
                     ui.pc_hyperlink_to("PixelCraft on GitHub", url);
                 }
                 ui.separator();
-                ui.label(format!("Installed version: {INSTALLED_VERSION}"));
+                ui.label(format!("{}: {INSTALLED_VERSION}", self.translate_ui("about.installed-version", "Installed version")));
                 ui.label(format!(
-                    "Latest GitHub release: {}",
+                    "{}: {}",
+                    self.translate_ui("about.latest-release", "Latest GitHub release"),
                     self.latest_release
                         .as_ref()
                         .map(|r| r.tag.as_str())
-                        .unwrap_or("Not available")
+                        .map(|tag| tag.to_owned())
+                         .unwrap_or_else(|| crate::tr("Not available"))
                 ));
-                ui.label(&self.update_status);
+                ui.label(crate::tr(&self.update_status));
                 if self
                     .latest_release
                     .as_ref()
@@ -11769,7 +11902,7 @@ impl PixelCraft {
                         self.start_update_download(ctx, false);
                     }
                 if let Some((_, download))=&self.downloaded_update {
-                    ui.small(format!("Verified: {}",download.name));
+                    ui.small(format!("{} {}",crate::tr("Verified:"),download.name));
                     if ui.pc_button("Install verified update…").clicked(){
                         let target=if cfg!(target_os="linux") {std::env::var_os("APPIMAGE").map(PathBuf::from).or_else(||rfd::FileDialog::new().add_filter("AppImage",&["AppImage"]).set_file_name(&download.name).save_file())}else{None};
                         if (!cfg!(target_os="linux")||target.is_some()) && rfd::MessageDialog::new().set_title("Install PixelCraft update?").set_description("Install the verified update now? Your current editor stays open. Reopen PixelCraft after installation to use the new version.").set_buttons(rfd::MessageButtons::YesNo).show()==rfd::MessageDialogResult::Yes {
@@ -11787,19 +11920,19 @@ impl PixelCraft {
                     self.check_updates(ctx);
                 }
                 ui.separator();
-                ui.collapsing("Developer and repository", |ui| {
-                    ui.label(format!("Developer: {}", self.about_info.developer));
+                ui.collapsing(crate::tr("Developer and repository"), |ui| {
+                    ui.label(format!("{} {}", crate::tr("Developer:"), self.about_info.developer));
                     if let Some(url) = self.about_info.github_url() {
                         ui.horizontal_wrapped(|ui| {
-                            ui.label("Repository:");
+                            ui.label(crate::tr("Repository:"));
                             ui.pc_hyperlink_to(&url, &url);
                         });
                     } else {
-                        ui.label("Repository: Not configured in this build");
+                        ui.label(crate::tr("Repository: Not configured in this build"));
                     }
                 });
                 ui.separator();
-                ui.small("MIT License · © 2026 PixelCraft contributors");
+                ui.small(crate::tr("MIT License · © 2026 PixelCraft contributors"));
             });
         self.about = open;
     }
@@ -12120,5 +12253,58 @@ mod session_extraction_regressions {
         assert!(app.jump_history(0));
         assert_eq!(app.session.doc.tags.len(), 1);
         assert_eq!(app.active_tag, None);
+    }
+}
+
+#[cfg(test)]
+mod language_template_tests {
+    use super::*;
+
+    fn lookup(text: &str) -> String {
+        let language = GLOBAL_LANGUAGE.read().unwrap();
+        let body = text.trim();
+        if let Some(value) = language.map.get(&format!("ui.t.{}", body.replace('\n', "\\n"))) {
+            return value.clone();
+        }
+        for (template, pieces) in &language.templates {
+            let (_, holes) = split_placeholders(template);
+            if let Some(captures) = match_template(pieces, &holes, body) {
+                let value = &language.map[&format!("ui.t.{template}")];
+                return fill_placeholders(value, &captures);
+            }
+        }
+        text.to_owned()
+    }
+
+    #[test]
+    fn exact_and_template_translations_apply() {
+        assert_eq!(lookup("Remove slice"), "移除切片");
+        assert_eq!(lookup("Saved cat.pixel"), "已儲存 cat.pixel");
+        assert_eq!(lookup("Frame 2 / 4"), "影格 2 / 4");
+        assert_eq!(lookup("Could not open: boom"), "無法開啟：boom");
+        assert_eq!(lookup("Canvas resized to 8 × 9"), "畫布已調整為 8 × 9");
+        assert_eq!(lookup("Unknown text stays"), "Unknown text stays");
+    }
+
+    #[test]
+    fn every_catalog_action_has_a_translation() {
+        let language = GLOBAL_LANGUAGE.read().unwrap();
+        fn walk(items: &[command_search::MenuItem], map: &std::collections::BTreeMap<String, String>) {
+            for item in items {
+                match *item {
+                    command_search::MenuItem::Action(label, id) => {
+                        assert!(map.contains_key(&format!("ui.action.{id}")), "missing action.{id} ({label})")
+                    }
+                    command_search::MenuItem::Submenu(label, children) => {
+                        assert!(map.contains_key(&format!("ui.menu.{label}")), "missing menu.{label}");
+                        walk(children, map);
+                    }
+                    command_search::MenuItem::Separator => {}
+                }
+            }
+        }
+        for &(_, items) in command_search::MENU_GROUPS {
+            walk(items, &language.map);
+        }
     }
 }

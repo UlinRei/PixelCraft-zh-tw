@@ -329,7 +329,7 @@ impl PixelCraft {
                 .show(ui, |ui| {
                     ui.add(
                         egui::TextEdit::multiline(&mut state.settings.contents)
-                            .hint_text("Text")
+                            .hint_text(crate::tr("Text"))
                             .desired_width(f32::INFINITY)
                             .desired_rows(3)
                             .char_limit(512),

@@ -473,7 +473,7 @@ impl PixelCraft {
                 match dialog {
                     SelectionDialog::ColorRange => {
                         ui.horizontal(|ui| {
-                            ui.label("Match color");
+                            ui.label(crate::tr("Match color"));
                             let mut color = self.selection_tools.color;
                             if ui
                                 .color_edit_button_srgba_unmultiplied(&mut color)
@@ -507,7 +507,7 @@ impl PixelCraft {
                         ui.add(
                             egui::DragValue::new(&mut self.selection_tools.radius)
                                 .range(1..=256)
-                                .prefix("Radius ")
+                                .prefix(crate::tr("Radius "))
                                 .suffix(" px"),
                         );
                         ui.add_enabled_ui(self.session.selection.is_some(), |ui| {

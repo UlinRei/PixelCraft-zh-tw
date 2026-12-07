@@ -604,6 +604,8 @@ fn button_named(
     menu: bool,
     accessible_name: Option<&str>,
 ) -> egui::Response {
+    let translated_label = crate::tr(label);
+    let label = translated_label.as_str();
     let t = texture(ui.ctx(), icon, if label.is_empty() { 20. } else { 18. });
     let image = egui::Image::new((
         t.id(),
@@ -834,6 +836,8 @@ pub fn feedback(ui: &mut egui::Ui, icon: &str, text: &str) {
     });
 }
 pub fn checkbox(ui: &mut egui::Ui, value: &mut bool, action: &str, label: &str) -> egui::Response {
+    let translated_label = crate::tr(label);
+    let label = translated_label.as_str();
     let icon = match action {
         "eye" if !*value => "eye-off",
         "lock" if !*value => "unlock",
@@ -867,6 +871,7 @@ pub fn submenu<R>(
     label: &str,
     content: impl FnOnce(&mut egui::Ui) -> R,
 ) {
+    let label = crate::tr(label);
     let t = texture(ui.ctx(), action, 16.);
     let arrow = texture(ui.ctx(), "chevron-right", 16.);
     let gutter = egui::Atom::custom(egui::Id::new("menu-check-space"), Vec2::splat(12.));
@@ -910,7 +915,8 @@ impl UiIcons for egui::Ui {
             ui.add(
                 egui::Image::new((icon.id(), Vec2::splat(16.))).tint(ui.visuals().hyperlink_color),
             );
-            ui.hyperlink_to(label, url).on_hover_text(label)
+            let shown = crate::tr(label);
+            ui.hyperlink_to(&shown, url).on_hover_text(&shown)
         })
         .inner
     }

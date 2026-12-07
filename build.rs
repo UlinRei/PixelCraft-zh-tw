@@ -5,6 +5,10 @@ fn main() {
     if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
     }
+    if env::var_os("PIXELCRAFT_SKIP_ICON").is_some() {
+        println!("cargo:warning=Skipping Windows icon resource compilation");
+        return;
+    }
     let root = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap());
     let resource = PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("pixelcraft.res");
     let resource_compiler = env::var_os("PIXELCRAFT_RC").unwrap_or_else(|| "rc.exe".into());

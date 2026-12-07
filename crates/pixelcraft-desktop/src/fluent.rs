@@ -144,7 +144,7 @@ pub(super) fn modal_dialog_sized(
             );
             let close = close
                 .on_hover_cursor(egui::CursorIcon::PointingHand)
-                .on_hover_text("Close dialog");
+                .on_hover_text(crate::tr("Close dialog"));
             let title_rect = header.with_max_x(close_rect.left() - 8.);
             let drag = ui
                 .interact(
@@ -450,18 +450,18 @@ impl PixelCraft {
         let response = ui
             .small_button(if self.inspector_open { "‹" } else { "›" })
             .on_hover_text(if self.inspector_open {
-                "Hide inspector"
+                crate::tr("Hide inspector")
             } else {
-                "Show inspector"
+                crate::tr("Show inspector")
             });
         response.widget_info(|| {
             egui::WidgetInfo::labeled(
                 egui::WidgetType::Button,
                 ui.is_enabled(),
                 if self.inspector_open {
-                    "Hide inspector"
+                    crate::tr("Hide inspector")
                 } else {
-                    "Show inspector"
+                    crate::tr("Show inspector")
                 },
             )
         });
@@ -507,7 +507,7 @@ impl PixelCraft {
                     ui.allocate_exact_size(Vec2::new(ui.available_width(), 8.), Sense::drag());
                 let response = response
                     .on_hover_cursor(egui::CursorIcon::ResizeVertical)
-                    .on_hover_text("Drag to resize Preview");
+                    .on_hover_text(crate::tr("Drag to resize Preview"));
                 ui.painter().line_segment(
                     [handle.left_center(), handle.right_center()],
                     Stroke::new(1., ui.visuals().widgets.noninteractive.bg_stroke.color),
@@ -666,7 +666,7 @@ impl PixelCraft {
                                     egui::StrokeKind::Inside,
                                 );
                                 paint_focus(ui, &response, 3);
-                                response.on_hover_text(format!("{label}\nRight-click for secondary color. Shift+right-click for swatch actions."));
+                                response.on_hover_text(crate::tr(&format!("{label}\nRight-click for secondary color. Shift+right-click for swatch actions.")));
                                 if (slot + 1) % columns == 0 {
                                     ui.end_row();
                                 }
@@ -733,14 +733,14 @@ impl PixelCraft {
                         self.add_named_color();
                     }
                     ui.menu_button("…", |ui| {
-                        ui.menu_button("Color harmonies", |ui| {
-                            for (label, angles) in [
-                                ("Complementary", &[180.][..]),
-                                ("Analogous", &[-30., 30.]),
-                                ("Triadic", &[120., 240.]),
-                                ("Split complementary", &[150., 210.]),
+                        ui.menu_button(self.translate_ui("color.harmonies", "Color harmonies"), |ui| {
+                            for (key, fallback, angles) in [
+                                ("color.complementary", "Complementary", &[180.][..]),
+                                ("color.analogous", "Analogous", &[-30., 30.]),
+                                ("color.triadic", "Triadic", &[120., 240.]),
+                                ("color.split-complementary", "Split complementary", &[150., 210.]),
                             ] {
-                                ui.menu_button(label, |ui| {
+                                ui.menu_button(self.translate_ui(key, fallback), |ui| {
                                     for &angle in angles {
                                         let color = harmony_color(self.fg, angle);
                                         let hex = format!(
@@ -765,7 +765,7 @@ impl PixelCraft {
                                 });
                             }
                         });
-                        ui.label("Color name");
+                        ui.label(self.translate_ui("color.name", "Color name"));
                         ui.text_edit_singleline(&mut self.named_colors[self.active_color].0);
                         if self.named_colors.len() > 1
                             && ui.pc_small_button("Delete color").clicked()
@@ -777,14 +777,14 @@ impl PixelCraft {
                             ui.close();
                         }
                         if ui
-                            .pc_command_button("savepalette", "Save palette…")
+                            .pc_command_button("savepalette", self.translate_ui("color.save-palette", "Save palette…"))
                             .clicked()
                         {
                             self.studio_action("savepalette");
                             ui.close();
                         }
                         if ui
-                            .pc_command_button("loadpalette", "Load palette…")
+                            .pc_command_button("loadpalette", self.translate_ui("color.load-palette", "Load palette…"))
                             .clicked()
                         {
                             self.studio_action("loadpalette");
@@ -886,27 +886,28 @@ impl PixelCraft {
                 }
             }
             let controls = ui.horizontal(|ui| {
-                ui.strong("Preview");
+                ui.strong(crate::tr("Preview"));
                 egui::ComboBox::from_id_salt("preview_zoom")
                     .width(72.)
                     .selected_text(match old_zoom {
-                        0 => "Fit".into(), 1 => "1:1".into(), n => format!("{n}×"),
+                        0 => self.translate_ui("view.fit", "Fit"), 1 => "1:1".into(), n => format!("{n}×"),
                     })
                     .show_ui(ui, |ui| {
                         for (zoom, label) in [(0, "Fit"), (1, "1:1"), (2, "2×"),
                             (3, "3×"), (4, "4×"), (8, "8×")] {
-                            ui.selectable_value(&mut self.preview_settings.zoom, zoom, label);
+                            let shown = if zoom == 0 { self.translate_ui("view.fit", label) } else { label.to_owned() };
+                            ui.selectable_value(&mut self.preview_settings.zoom, zoom, shown);
                         }
-                    }).response.on_hover_text("Fit the whole sprite, or zoom in physical pixels. Drag artwork to pan.");
+                    }).response.on_hover_text(self.translate_ui("preview.fit-hint", "Fit the whole sprite, or zoom in physical pixels. Drag artwork to pan."));
                 let playing = self.preview_playback.as_ref()
                     .is_some_and(|playback| matches!(playback.time, PreviewTime::Playing(_)));
                 let play = ui.add_enabled_ui(self.session.doc.durations.len() > 1, |ui| {
                     let (icon, label) = if playing {
-                        ("pause", "Pause preview animation")
+                        ("pause", self.translate_ui("preview.pause", "Pause preview animation"))
                     } else {
-                        ("play", "Play preview animation")
+                        ("play", self.translate_ui("preview.play", "Play preview animation"))
                     };
-                    ui_icons::local_icon_button(ui, icon, label, playing)
+                    ui_icons::local_icon_button(ui, icon, &label, playing)
                 }).inner;
                 #[cfg(test)]
                 ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new("preview-play"), play.rect));
@@ -951,7 +952,7 @@ impl PixelCraft {
                 Pos2::new((origin.x * ppp).round() / ppp, (origin.y * ppp).round() / ppp)
             } else { origin };
             let image = Rect::from_min_size(origin, size);
-            let response = response.on_hover_text("Click to center the canvas. Drag to pan the preview.");
+            let response = response.on_hover_text(crate::tr("Click to center the canvas. Drag to pan the preview."));
             if let Some(picked) = response.interact_pointer_pos()
                 && response.clicked()
                 && image.contains(picked)
@@ -1063,7 +1064,7 @@ impl PixelCraft {
                     // Secondary brush settings remain reachable in overflow, so
                     // primary view actions never get squeezed off the window.
                     if ui.available_width() < 1050. {
-                        ui.menu_button("Drawing…", |ui| {
+                        ui.menu_button(crate::tr("Drawing…"), |ui| {
                             ui.vertical(|ui| self.fluent_brush_controls(ui));
                         });
                     } else {
@@ -1131,22 +1132,22 @@ impl PixelCraft {
             return;
         }
         if self.tool == Tool::Text {
-            ui.label("Click the canvas to place text");
+            ui.label(crate::tr("Click the canvas to place text"));
             toggle(ui, &mut self.grid, "Pixel grid");
             return;
         }
         if self.tool == Tool::Spray {
-            ui.label("Radius");
+            ui.label(crate::tr("Radius"));
             ui.add(
                 egui::DragValue::new(&mut self.spray_radius)
                     .range(1..=crate::api::workflows::spray::MAX_RADIUS)
                     .suffix(" px"),
             );
-            ui.label("Rate");
+            ui.label(crate::tr("Rate"));
             ui.add(
                 egui::DragValue::new(&mut self.spray_rate)
                     .range(1..=crate::api::workflows::spray::MAX_RATE)
-                    .suffix(" dots/s"),
+                    .suffix(crate::tr(" dots/s")),
             );
             toggle(ui, &mut self.studio.mirror_x, "Symmetry");
             toggle(ui, &mut self.grid, "Pixel grid");
@@ -1161,7 +1162,7 @@ impl PixelCraft {
         let mut shape = self.session.doc.brush_shape;
         egui::ComboBox::from_id_salt("brush_shape")
             .width(90.)
-            .selected_text(format!("{shape:?}"))
+                .selected_text(self.translate_ui(&format!("brush-shape.{shape:?}").to_lowercase(), &format!("{shape:?}")))
             .show_ui(ui, |ui| {
                 for v in [
                     BrushShape::Round,
@@ -1170,7 +1171,8 @@ impl PixelCraft {
                     BrushShape::Horizontal,
                     BrushShape::Vertical,
                 ] {
-                    ui.pc_selectable_value(&mut shape, v, format!("{v:?}"));
+                    let fallback = format!("{v:?}");
+                    ui.pc_selectable_value(&mut shape, v, self.translate_ui(&format!("brush-shape.{}", fallback.to_lowercase()), &fallback));
                 }
             });
         if shape != self.session.doc.brush_shape {
@@ -1178,7 +1180,7 @@ impl PixelCraft {
             self.session.doc.brush_shape = shape;
         }
         if matches!(self.tool, Tool::BlurBrush | Tool::JumbleBrush) {
-            ui.label("Strength");
+            ui.label(crate::tr("Strength"));
             ui.add(
                 egui::DragValue::new(&mut self.retouch_strength)
                     .range(0..=100)
@@ -1202,7 +1204,7 @@ impl PixelCraft {
         ui.separator();
         let symmetry = self.translate_ui("toolbar.symmetry", "Symmetry");
         toggle(ui, &mut self.studio.mirror_x, &symmetry).on_hover_text(
-            "Mirror brush strokes left to right. Drag the canvas handle to move the axis. Mirror Y is in Drawing & selection studio.",
+            crate::tr("Mirror brush strokes left to right. Drag the canvas handle to move the axis. Mirror Y is in Drawing & selection studio."),
         );
         ui.separator();
         let pixel_grid = self.translate_ui("toolbar.pixel-grid", "Pixel grid");
@@ -1264,7 +1266,7 @@ impl PixelCraft {
         if zoom != current_zoom {
             self.set_active_canvas_zoom(zoom);
         }
-        if ui.pc_command_button("fit", "Fit").clicked() {
+        if ui.pc_command_button("fit", self.translate_ui("view.fit", "Fit")).clicked() {
             self.action("fit");
         }
         ui.scope(|ui| {
@@ -1314,7 +1316,7 @@ impl PixelCraft {
         });
         if ui
             .pc_small_button("…")
-            .on_hover_text("Advanced drawing tools")
+            .on_hover_text(crate::tr("Advanced drawing tools"))
             .clicked()
         {
             self.action("brushes");

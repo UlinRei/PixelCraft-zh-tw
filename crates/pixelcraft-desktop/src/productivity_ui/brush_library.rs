@@ -252,16 +252,17 @@ impl PixelCraft {
     pub(crate) fn brush_library_ui(&mut self, ui: &mut egui::Ui) {
         let brush_library = self.translate_ui("toolbar.brush-library", "Brush library");
         ui.menu_button(brush_library, |ui| {
+            let preset_name = self.translate_ui("brush-library.preset-name", "Preset name");
             ui.add(
                 egui::TextEdit::singleline(&mut self.power.brush_library.name)
-                    .hint_text("Preset name")
+                    .hint_text(preset_name)
                     .char_limit(96),
             );
             let name = self.power.brush_library.name.trim().to_owned();
             let save_brush = if self.power.brush_library.brushes.contains_key(&name) {
-                "Update brush"
+                "Update brush".to_owned()
             } else {
-                "Save current brush"
+                self.translate_ui("brush-library.save-current", "Save current brush")
             };
             if ui.pc_button(save_brush).clicked() {
                 self.status = self
@@ -271,7 +272,7 @@ impl PixelCraft {
             }
 
             ui.separator();
-            ui.label("Shading ramp from palette");
+            ui.label(self.translate_ui("brush-library.shading-ramp", "Shading ramp from palette"));
             let last = self
                 .session
                 .doc
@@ -282,18 +283,18 @@ impl PixelCraft {
                 ui.add(
                     egui::DragValue::new(&mut self.power.ramp_from)
                         .range(0..=last)
-                        .prefix("From "),
+                        .prefix(crate::tr("From ")),
                 );
                 ui.add(
                     egui::DragValue::new(&mut self.power.ramp_to)
                         .range(0..=last)
-                        .prefix("To "),
+                        .prefix(crate::tr("To ")),
                 );
             });
             let save_ramp = if self.power.brush_library.ramps.contains_key(&name) {
-                "Update ramp"
+                "Update ramp".to_owned()
             } else {
-                "Save shading ramp"
+                self.translate_ui("brush-library.save-ramp", "Save shading ramp")
             };
             if ui.pc_button(save_ramp).clicked() {
                 self.status = self
@@ -310,7 +311,7 @@ impl PixelCraft {
                 .show(ui, |ui| {
                     for name in brushes {
                         ui.horizontal(|ui| {
-                            if ui.pc_button(&name).on_hover_text("Load brush").clicked() {
+                            if ui.pc_button(&name).on_hover_text(crate::tr("Load brush")).clicked() {
                                 self.status = self
                                     .apply_brush_preset(&name)
                                     .err()
@@ -319,7 +320,7 @@ impl PixelCraft {
                             }
                             if ui
                                 .pc_button("Remove")
-                                .on_hover_text("Remove saved brush")
+                                .on_hover_text(crate::tr("Remove saved brush"))
                                 .clicked()
                             {
                                 self.status = self
@@ -341,7 +342,7 @@ impl PixelCraft {
                                 self.power.brush_library.active_ramp.as_deref() == Some(&name);
                             if ui
                                 .selectable_label(active, &name)
-                                .on_hover_text("Use shading ramp")
+                                .on_hover_text(crate::tr("Use shading ramp"))
                                 .clicked()
                             {
                                 self.status = self
@@ -352,7 +353,7 @@ impl PixelCraft {
                             }
                             if ui
                                 .pc_button("Remove")
-                                .on_hover_text("Remove saved ramp")
+                                .on_hover_text(crate::tr("Remove saved ramp"))
                                 .clicked()
                             {
                                 self.status = self

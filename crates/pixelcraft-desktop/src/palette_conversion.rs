@@ -225,25 +225,25 @@ impl PixelCraft {
         let mut cancel = false;
         let mut apply = false;
         let close = fluent::modal_dialog(ctx, "Palette and Color Conversion", |ui| {
-            ui.label("Preview a conversion on the canvas, then Apply conversion.");
+            ui.label(crate::tr("Preview a conversion on the canvas, then Apply conversion."));
             egui::ScrollArea::vertical().id_salt("palette-conversion-controls")
                 .max_height((ctx.content_rect().height() - 250.).max(100.)).show(ui, |ui| {
             ui.add_enabled_ui(!dialog.applying && dialog.worker.as_ref().is_none_or(|work| work.request.is_some()), |ui| {
-                ui.label("Generate from visible artwork");
-                ui.add(egui::DragValue::new(&mut dialog.limit).range(2..=256).prefix("Maximum colors "));
+                ui.label(crate::tr("Generate from visible artwork"));
+                ui.add(egui::DragValue::new(&mut dialog.limit).range(2..=256).prefix(crate::tr("Maximum colors ")));
                 ui.pc_checkbox(&mut dialog.all_frames, "Sample all frames");
                 if ui.add_enabled(dialog.worker.is_none(), egui::Button::new("Generate palette")).clicked() {
                     action = Some(PaletteAction::Generate);
                 }
                 if let Some(colors) = &mut dialog.generated {
-                    ui.label("Generated swatches");
+                    ui.label(crate::tr("Generated swatches"));
                     egui::ScrollArea::vertical().id_salt("generated-swatches").max_height(128.).show(ui, |ui| {
                         ui.horizontal_wrapped(|ui| {
                             for (index, color) in colors.iter_mut().enumerate() {
                                 ui.push_id(index, |ui| {
                                     let mut edited = *color;
                                     if ui.color_edit_button_srgba_unmultiplied(&mut edited)
-                                        .on_hover_text(format!("Edit swatch {index}"))
+                                        .on_hover_text(crate::tr(&format!("Edit swatch {index}")))
                                         .changed()
                                     {
                                         *color = edited;
@@ -259,7 +259,7 @@ impl PixelCraft {
                 ui.separator();
                 let used = if dialog.generated.is_some() { "Generated palette" } else { "Document palette" };
                 ui.label(used);
-                ui.add(egui::DragValue::new(&mut dialog.transparent).range(0..=255).prefix("Transparent slot "));
+                ui.add(egui::DragValue::new(&mut dialog.transparent).range(0..=255).prefix(crate::tr("Transparent slot ")));
                 ui.small("Slot numbers start at 0. The transparent entry moves to this slot.");
                 let candidate = dialog.generated.as_ref().unwrap_or(&self.session.doc.palette);
                 if candidate.len() == 256
@@ -288,7 +288,7 @@ impl PixelCraft {
                     }
                 });
                 if dialog.diffusion {
-                    ui.add(egui::DragValue::new(&mut dialog.strength).range(0..=100).prefix("Diffusion strength ").suffix("%"));
+                    ui.add(egui::DragValue::new(&mut dialog.strength).range(0..=100).prefix(crate::tr("Diffusion strength ")).suffix("%"));
                 }
                 ui.horizontal_wrapped(|ui| {
                     if ui.add_enabled(dialog.generated.is_some() && dialog.worker.is_none(), egui::Button::new("Apply palette")).clicked() {

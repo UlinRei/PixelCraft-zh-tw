@@ -227,10 +227,10 @@ impl PixelCraft {
         let footer_key = egui::Id::new(("file-path-footer-ids", title));
         let close = fluent::modal_dialog(ctx, title, |ui| {
             if let Some(path) = &dialog.overwrite {
-                ui.label("A file already exists at this path.");
+                ui.label(crate::tr("A file already exists at this path."));
                 ui.label(path.display().to_string());
                 if let Some(scale) = dialog.scale {
-                    ui.small(format!("Export scale: {scale}×"));
+                    ui.small(crate::tr(&format!("Export scale: {scale}×")));
                 }
                 return ui
                     .push_id(("file-path-footer", title), |ui| {
@@ -292,7 +292,7 @@ impl PixelCraft {
                     entry.state.store(ui.ctx(), entry.response.id);
                 }
             }
-            ui.small(format!("Relative paths use {}", dialog.directory.display()));
+            ui.small(crate::tr(&format!("Relative paths use {}", dialog.directory.display())));
             if let Some(error) = &dialog.error {
                 ui.label(error);
             }
@@ -302,7 +302,7 @@ impl PixelCraft {
                 let mut width=self.session.doc.width.saturating_mul(samples).saturating_mul(*scale);
                 let mut height=self.session.doc.height.saturating_mul(*scale);
                 if matches!(&dialog.purpose,FilePathPurpose::Export {kind,..} if kind=="mp4") {width=width.next_multiple_of(2);height=height.next_multiple_of(2);}
-                ui.small(format!("{width} × {height} pixels"));
+                ui.small(crate::tr(&format!("{width} × {height} pixels")));
             }
             let enter=entry.response.lost_focus() && ui.input(|i|i.key_pressed(Key::Enter));
             fluent::reveal_focused_control(ui,&outside);

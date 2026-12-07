@@ -616,14 +616,14 @@ impl PixelCraft {
     }
     pub(super) fn export_scale_value_ui(ui: &mut egui::Ui, value: &mut usize) {
         ui.horizontal_wrapped(|ui| {
-            ui.label("Export scale");
+            ui.label(crate::tr("Export scale"));
             for scale in [1, 2, 4] {
                 ui.pc_selectable_value(value, scale, format!("{scale}×"));
             }
             ui.add(
                 egui::DragValue::new(value)
                     .range(1..=16384)
-                    .prefix("Custom "),
+                    .prefix(crate::tr("Custom ")),
             );
         });
         ui.small("Nearest-neighbor scaling for PNG, BMP, sprite sheets, GIF and MP4.");
@@ -634,8 +634,8 @@ impl PixelCraft {
     }
     pub(super) fn density_options(&mut self, ui: &mut egui::Ui) {
         let before = self.power.preferences.comfortable;
-        ui.selectable_value(&mut self.power.preferences.comfortable, false, "Compact");
-        ui.selectable_value(&mut self.power.preferences.comfortable, true, "Comfortable");
+        ui.selectable_value(&mut self.power.preferences.comfortable, false, crate::tr("Compact"));
+        ui.selectable_value(&mut self.power.preferences.comfortable, true, crate::tr("Comfortable"));
         if before != self.power.preferences.comfortable {
             self.set_editor_density(self.power.preferences.comfortable);
         }
@@ -745,17 +745,17 @@ impl PixelCraft {
     }
 
     fn palette_arrangement_ui(&mut self, ui: &mut egui::Ui) {
-        ui.collapsing("Palette order & ramps", |ui| {
+        ui.collapsing(crate::tr("Palette order & ramps"), |ui| {
             let max = self.session.doc.palette.len() - 1;
             ui.add(
                 egui::DragValue::new(&mut self.power.ramp_from)
                     .range(0..=max)
-                    .prefix("From swatch "),
+                    .prefix(crate::tr("From swatch ")),
             );
             ui.add(
                 egui::DragValue::new(&mut self.power.ramp_to)
                     .range(0..=max)
-                    .prefix("To swatch "),
+                    .prefix(crate::tr("To swatch ")),
             );
             if ui.pc_button("Move swatch to position").clicked() {
                 self.move_palette_swatch(self.power.ramp_from, self.power.ramp_to);
@@ -796,7 +796,7 @@ impl PixelCraft {
             ui.add(
                 egui::DragValue::new(&mut self.power.ramp_steps)
                     .range(2..=256)
-                    .prefix("Ramp steps (including endpoints) "),
+                    .prefix(crate::tr("Ramp steps (including endpoints) ")),
             );
             if ui.add_enabled_ui(self.power.ramp_steps >= 3, |ui| {
                 ui.pc_button("Add ramp between swatches").clicked()
@@ -1360,7 +1360,7 @@ impl PixelCraft {
     pub(super) fn brush_dynamics_controls(&mut self, ui: &mut egui::Ui) {
         let mut dynamics = self.brush_dynamics();
         ui.horizontal(|ui| {
-            ui.label("Stabilizer distance");
+            ui.label(crate::tr("Stabilizer distance"));
             ui.add(
                 egui::DragValue::new(&mut dynamics.stabilizer)
                     .range(0..=64)
@@ -1782,7 +1782,7 @@ impl PixelCraft {
             if ui
                 .add_enabled_ui(self.reference_root().is_some(), |ui| {
                     ui.pc_button("Link image…")
-                        .on_disabled_hover_text("Save the project before linking an image.")
+                        .on_disabled_hover_text(crate::tr("Save the project before linking an image."))
                         .clicked()
                 })
                 .inner
@@ -1855,7 +1855,7 @@ impl PixelCraft {
                         if ui
                             .add(
                                 egui::DragValue::new(&mut width)
-                                    .prefix("Width ")
+                                    .prefix(crate::tr("Width "))
                                     .suffix(" px")
                                     .range(0.01..=16_384_000.),
                             )
@@ -1867,7 +1867,7 @@ impl PixelCraft {
                         if ui
                             .add(
                                 egui::DragValue::new(&mut height)
-                                    .prefix("Height ")
+                                    .prefix(crate::tr("Height "))
                                     .suffix(" px")
                                     .range(0.01..=16_384_000.),
                             )
@@ -1984,12 +1984,12 @@ impl PixelCraft {
             ui.horizontal(|ui| {
                 ui.add(
                     egui::DragValue::new(options.columns.get_or_insert(1))
-                        .prefix("Columns ")
+                        .prefix(crate::tr("Columns "))
                         .range(1..=MAX_DIMENSION),
                 );
                 ui.add(
                     egui::DragValue::new(options.rows.get_or_insert(1))
-                        .prefix("Rows ")
+                        .prefix(crate::tr("Rows "))
                         .range(1..=MAX_DIMENSION),
                 );
             });
@@ -1997,7 +1997,7 @@ impl PixelCraft {
             ui.horizontal(|ui| {
                 ui.add(
                     egui::DragValue::new(&mut grid.width)
-                        .prefix("Cell W ")
+                        .prefix(crate::tr("Cell W "))
                         .range(1..=MAX_DIMENSION),
                 );
                 ui.add(
@@ -2010,7 +2010,7 @@ impl PixelCraft {
         ui.horizontal(|ui| {
             ui.add(
                 egui::DragValue::new(&mut grid.offset_x)
-                    .prefix("Offset X ")
+                    .prefix(crate::tr("Offset X "))
                     .range(0..=16384),
             );
             ui.add(
@@ -2022,7 +2022,7 @@ impl PixelCraft {
         ui.horizontal(|ui| {
             ui.add(
                 egui::DragValue::new(&mut grid.spacing_x)
-                    .prefix("Spacing X ")
+                    .prefix(crate::tr("Spacing X "))
                     .range(0..=16384),
             );
             ui.add(
@@ -2050,7 +2050,7 @@ impl PixelCraft {
         ui.add(
             egui::DragValue::new(&mut options.duration)
                 .range(1..=u16::MAX)
-                .prefix("Initial frame duration ")
+                .prefix(crate::tr("Initial frame duration "))
                 .suffix(" ms"),
         );
 
@@ -2083,12 +2083,12 @@ impl PixelCraft {
             "frames"
         };
         let [width, height] = preview.cell_size;
-        ui.label(format!(
+        ui.label(crate::tr(&format!(
             "{} {kind} · {width} × {height} px",
             preview.cells.len()
-        ));
+        )));
         if options.skip_transparent {
-            ui.small(format!("{} transparent cells skipped", preview.skipped));
+            ui.small(crate::tr(&format!("{} transparent cells skipped", preview.skipped)));
         }
         let dimensions = Vec2::new(image.width() as f32, image.height() as f32);
         let scale = (ui.available_width() / dimensions.x)
@@ -2221,7 +2221,7 @@ impl PixelCraft {
         ui.horizontal(|ui| {
             let input = ui.add(
                 egui::TextEdit::singleline(&mut self.power.atlas_path)
-                    .hint_text("Sprite or folder path")
+                    .hint_text(crate::tr("Sprite or folder path"))
                     .desired_width(280.),
             );
             let add = ui.pc_button("Add path").clicked()
@@ -2268,12 +2268,12 @@ impl PixelCraft {
         ui.add(
             egui::DragValue::new(&mut options.width)
                 .range(1..=16384)
-                .prefix("Maximum width "),
+                .prefix(crate::tr("Maximum width ")),
         );
         ui.add(
             egui::DragValue::new(&mut options.padding)
                 .range(0..=256)
-                .prefix("Padding "),
+                .prefix(crate::tr("Padding ")),
         );
         ui.pc_checkbox(&mut options.trim, "Trim transparent borders");
         ui.pc_checkbox(&mut options.deduplicate, "Remove duplicate frame pixels");
@@ -2282,7 +2282,7 @@ impl PixelCraft {
             self.power.atlas_preview = None;
         }
         ui.horizontal(|ui| {
-            ui.label("Output");
+            ui.label(crate::tr("Output"));
             ui.pc_selectable_value(
                 &mut options.metadata,
                 AtlasMetadata::Array,
@@ -2320,7 +2320,7 @@ impl PixelCraft {
         match &self.power.atlas_preview {
             Some(Ok(preview)) => {
                 let (width, height) = preview.packed.0.dimensions();
-                ui.label(format!("Atlas size: {width} × {height} px"));
+                ui.label(crate::tr(&format!("Atlas size: {width} × {height} px")));
                 let dimensions = Vec2::new(width as f32, height as f32);
                 let scale = (ui.available_width() / dimensions.x)
                     .min(260. / dimensions.y)
@@ -2405,7 +2405,7 @@ impl PixelCraft {
     }
     pub(super) fn brush_mode_ui(&mut self, ui: &mut egui::Ui) {
         egui::ComboBox::from_id_salt(ui.id().with("brush-mode"))
-            .selected_text(format!("{:?}", self.power.mode))
+            .selected_text(self.translate_ui(&format!("brush.{:?}", self.power.mode).to_lowercase(), &format!("{:?}", self.power.mode)))
             .width(126.)
             .show_ui(ui, |ui| {
                 let modes = [
@@ -2458,7 +2458,7 @@ impl PixelCraft {
                 }
             });
         let has_matrix = self.session.doc.dithering.is_some();
-        ui.label("Pattern");
+        ui.label(crate::tr("Pattern"));
         let pattern = if options.pattern == GradientPattern::Installed && !has_matrix {
             GradientPattern::Smooth
         } else {
@@ -2472,7 +2472,7 @@ impl PixelCraft {
                     ui.add_enabled_ui(pattern != Installed || has_matrix, |ui| {
                         ui.pc_selectable_value(&mut options.pattern, pattern, pattern.label())
                             .on_disabled_hover_text(
-                                "Apply a dithering matrix from Extensions first.",
+                                crate::tr("Apply a dithering matrix from Extensions first."),
                             );
                     });
                 }
@@ -2579,7 +2579,7 @@ impl PixelCraft {
     pub(super) fn eyedropper_controls(&mut self, ui: &mut egui::Ui) {
         let options = &mut self.power.preferences.eyedropper;
         let before = *options;
-        ui.label("Sample");
+        ui.label(crate::tr("Sample"));
         egui::ComboBox::from_id_salt("eyedropper-source")
             .selected_text(options.source.label())
             .show_ui(ui, |ui| {
@@ -2591,7 +2591,7 @@ impl PixelCraft {
                     ui.pc_selectable_value(&mut options.source, source, source.label());
                 }
             });
-        ui.label("Pick");
+        ui.label(crate::tr("Pick"));
         egui::ComboBox::from_id_salt("eyedropper-channel")
             .height(320.)
             .selected_text(options.channel.label())
@@ -2707,7 +2707,7 @@ impl PixelCraft {
             if r.floating {
                 if !behind {
                     let mut open = true;
-                    egui::Window::new(format!("Reference: {}", r.name))
+                    egui::Window::new(crate::tr(&format!("Reference: {}", r.name)))
                         .id(egui::Id::new(("floating-reference", i)))
                         .open(&mut open)
                         .default_width(300.)
@@ -2717,7 +2717,7 @@ impl PixelCraft {
                                 "Sample reference colors",
                             );
                             let Some(tex) = &tex else {
-                                ui.label("Missing linked image");
+                                ui.label(crate::tr("Missing linked image"));
                                 return;
                             };
                             let [width, height] = r.display_dimensions();

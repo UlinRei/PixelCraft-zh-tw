@@ -74,6 +74,19 @@ impl SettingsEntry {
             format!("Settings / {} / {}", self.page.label(), self.label)
         }
     }
+    // 顯示用路徑：各段落分別翻譯，搜尋仍使用英文路徑
+    fn display_path(&self) -> String {
+        if self.id == format!("settings-{}", self.page.id()) {
+            format!("{} / {}", crate::tr("Settings"), crate::tr(self.page.label()))
+        } else {
+            format!(
+                "{} / {} / {}",
+                crate::tr("Settings"),
+                crate::tr(self.page.label()),
+                crate::tr(self.label)
+            )
+        }
+    }
     fn matches(&self, query: &str) -> bool {
         let haystack = format!(
             "{} {} {} {}",
@@ -449,7 +462,7 @@ impl PixelCraft {
 
     pub(super) fn categorized_settings_ui(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            ui.small("Application preferences");
+            ui.small(crate::tr("Application preferences"));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let close = ui.pc_button("Done");
                 #[cfg(test)]
@@ -465,7 +478,7 @@ impl PixelCraft {
         ui.horizontal_wrapped(|ui| {
             let search = ui.add(
                 egui::TextEdit::singleline(&mut self.power.settings.query)
-                    .hint_text("Search settings")
+                    .hint_text(crate::tr("Search settings"))
                     .desired_width((ui.available_width() - 70.).max(70.)),
             );
             search.widget_info(|| {
@@ -477,7 +490,7 @@ impl PixelCraft {
             }
         });
         let recovery = ui.pc_button("Reset interface scale").on_hover_text(
-            "Restore 100% interface size immediately. Document and canvas zoom stay unchanged.",
+            crate::tr("Restore 100% interface size immediately. Document and canvas zoom stay unchanged."),
         );
         #[cfg(test)]
         ui.ctx().data_mut(|d| {
@@ -488,9 +501,9 @@ impl PixelCraft {
         }
         ui.separator();
         if self.power.settings.confirm_reset {
-            ui.heading("Reset app preferences?");
+            ui.heading(crate::tr("Reset app preferences?"));
             egui::ScrollArea::vertical().id_salt("settings-reset-scope").max_height((ui.ctx().content_rect().height() - 300.).max(35.)).show(ui, |ui| {
-                ui.label("Restores appearance, canvas navigation, animation defaults, color, new-document/recovery and update preferences. Recent files, export presets, tools, shortcuts, assets, documents, Undo, current view and assistant access are preserved.");
+                ui.label(crate::tr("Restores appearance, canvas navigation, animation defaults, color, new-document/recovery and update preferences. Recent files, export presets, tools, shortcuts, assets, documents, Undo, current view and assistant access are preserved."));
             });
             ui.horizontal_wrapped(|ui| {
                 if ui.pc_button("Reset app preferences").clicked() {
@@ -519,10 +532,10 @@ impl PixelCraft {
                         .filter(|e| e.matches(&query))
                         .collect();
                     if results.is_empty() {
-                        ui.label("No settings found. Try another search or Clear.");
+                        ui.label(crate::tr("No settings found. Try another search or Clear."));
                     }
                     for entry in results {
-                        let response = ui.pc_button(entry.path()).on_hover_text(entry.description);
+                        let response = ui.pc_button(entry.display_path()).on_hover_text(crate::tr(entry.description));
                         #[cfg(test)]
                         ui.ctx().data_mut(|d| {
                             d.insert_temp(
@@ -536,7 +549,7 @@ impl PixelCraft {
                         if response.clicked() {
                             self.open_settings_destination(entry.id);
                         }
-                        ui.small(entry.description);
+                        ui.small(crate::tr(entry.description));
                     }
                 });
         } else if ui.available_width() >= 640. {
@@ -558,7 +571,7 @@ impl PixelCraft {
                             });
                             for destination in Page::ALL {
                                 let response =
-                                    ui.selectable_label(page == destination, destination.label());
+                                    ui.selectable_label(page == destination, crate::tr(destination.label()));
                                 #[cfg(test)]
                                 ui.ctx().data_mut(|d| {
                                     d.insert_temp(
@@ -594,7 +607,7 @@ impl PixelCraft {
             self.power.settings.sidebar_layout = None;
             let mut selected = page;
             let _selector = egui::ComboBox::from_id_salt("settings-page-selector")
-                .selected_text(page.label())
+                .selected_text(crate::tr(page.label()))
                 .show_ui(ui, |ui| {
                     for destination in Page::ALL {
                         ui.pc_selectable_value(&mut selected, destination, destination.label());
@@ -632,7 +645,7 @@ impl PixelCraft {
             .max_height(height)
             .show(ui, |ui| {
                 ui.heading(page.label());
-                ui.small("Application preferences. Changes apply immediately.");
+                ui.small(crate::tr("Application preferences. Changes apply immediately."));
                 self.settings_page_controls(ui, page);
                 if page.has_defaults() {
                     ui.add_space(12.);
@@ -729,12 +742,12 @@ impl PixelCraft {
             Page::Appearance => {
                 self.settings_control(ui, "settings-theme", |app, ui| {
                     let mut choice = app.theme_preference;
-                    let response = egui::ComboBox::from_label("Theme")
-                        .selected_text(match choice {
+                    let response = egui::ComboBox::from_label(crate::tr("Theme"))
+                        .selected_text(crate::tr(match choice {
                             egui::ThemePreference::System => "System",
                             egui::ThemePreference::Light => "Light",
                             egui::ThemePreference::Dark => "Dark",
-                        })
+                        }))
                         .show_ui(ui, |ui| {
                             for (label, value) in [
                                 ("System", egui::ThemePreference::System),
@@ -753,7 +766,7 @@ impl PixelCraft {
                 });
                 self.settings_control(ui, "settings-density", |app, ui| {
                     ui.horizontal_wrapped(|ui| {
-                        ui.label("Density");
+                        ui.label(crate::tr("Density"));
                         let response = ui.pc_selectable_value(
                             &mut app.power.preferences.comfortable,
                             false,
@@ -776,11 +789,11 @@ impl PixelCraft {
                     })
                     .inner
                 });
-                ui.small("100% interface zoom follows system display scaling.");
+                ui.small(crate::tr("100% interface zoom follows system display scaling."));
                 self.settings_control(ui, "settings-interface-scale", |app, ui| {
                     ui.add(
                         egui::Slider::new(&mut app.power.preferences.interface_scale, 0.5..=3.)
-                            .text("Interface scale"),
+                            .text(crate::tr("Interface scale")),
                     )
                 });
             }
@@ -790,7 +803,7 @@ impl PixelCraft {
                     ui.add(
                         egui::DragValue::new(&mut p.checker_size)
                             .range(1..=64)
-                            .prefix("Checker size "),
+                            .prefix(crate::tr("Checker size ")),
                     )
                 });
                 self.settings_control(ui, "settings-checker-colors", |app, ui| {
@@ -825,7 +838,7 @@ impl PixelCraft {
                 self.settings_control(ui, "settings-pixel-grid", |app, ui| {
                     let p = &mut app.power.preferences;
                     ui.horizontal_wrapped(|ui| {
-                        ui.label("Pixel grid color and opacity");
+                        ui.label(crate::tr("Pixel grid color and opacity"));
                         settings_color_button(
                             ui.color_edit_button_srgba_unmultiplied(&mut p.pixel_grid_color),
                             "Pixel grid color",
@@ -856,18 +869,18 @@ impl PixelCraft {
                 self.settings_control(ui, "settings-onion", |app, ui| {
                     ui.add(
                         egui::Slider::new(&mut app.power.preferences.onion.previous, 0..=8)
-                            .text("Previous frames"),
+                            .text(crate::tr("Previous frames")),
                     )
                 });
                 self.settings_control(ui, "settings-onion-next", |app, ui| {
                     ui.add(
                         egui::Slider::new(&mut app.power.preferences.onion.next, 0..=8)
-                            .text("Next frames"),
+                            .text(crate::tr("Next frames")),
                     )
                 });
                 self.settings_control(ui, "settings-onion-previous-tint", |app, ui| {
                     ui.horizontal(|ui| {
-                        ui.label("Previous tint");
+                        ui.label(crate::tr("Previous tint"));
                         settings_color_button(
                             ui.color_edit_button_srgb(
                                 &mut app.power.preferences.onion.previous_tint,
@@ -883,12 +896,12 @@ impl PixelCraft {
                             &mut app.power.preferences.onion.previous_opacity,
                             0..=255,
                         )
-                        .text("Previous opacity"),
+                        .text(crate::tr("Previous opacity")),
                     )
                 });
                 self.settings_control(ui, "settings-onion-next-tint", |app, ui| {
                     ui.horizontal(|ui| {
-                        ui.label("Next tint");
+                        ui.label(crate::tr("Next tint"));
                         settings_color_button(
                             ui.color_edit_button_srgb(&mut app.power.preferences.onion.next_tint),
                             "Next tint",
@@ -899,7 +912,7 @@ impl PixelCraft {
                 self.settings_control(ui, "settings-onion-next-opacity", |app, ui| {
                     ui.add(
                         egui::Slider::new(&mut app.power.preferences.onion.next_opacity, 0..=255)
-                            .text("Next opacity"),
+                            .text(crate::tr("Next opacity")),
                     )
                 });
                 self.settings_control(ui, "settings-rewind", |app, ui| {
@@ -927,10 +940,10 @@ impl PixelCraft {
                         ImportProfile::AssignSrgb => "Assign sRGB",
                     };
                     let policy = &mut app.power.preferences.import_profile;
-                    ui.label("Image import profile");
+                    ui.label(crate::tr("Image import profile"));
                     egui::ComboBox::from_id_salt("Image import profile")
                         .width(ui.available_width().min(220.))
-                        .selected_text(label(*policy))
+                        .selected_text(crate::tr(label(*policy)))
                         .show_ui(ui, |ui| {
                             for p in [
                                 ImportProfile::Preserve,
@@ -942,7 +955,7 @@ impl PixelCraft {
                         })
                         .response
                 });
-                ui.small("Imported layers match the destination profile. Assign sRGB treats source values as sRGB.");
+                ui.small(crate::tr("Imported layers match the destination profile. Assign sRGB treats source values as sRGB."));
             }
             Page::Files => {
                 self.settings_control(ui, "settings-recovery", |app, ui| {
@@ -951,9 +964,9 @@ impl PixelCraft {
                         "Enable recovery autosave",
                     )
                 });
-                ui.heading("New sprites");
+                ui.heading(crate::tr("New sprites"));
                 self.settings_control(ui, "settings-new-sprites", |app, ui| {
-                    ui.label("Default width");
+                    ui.label(crate::tr("Default width"));
                     let width = ui.add(
                         egui::DragValue::new(&mut app.power.preferences.new_sprite_width)
                             .range(1..=MAX_DIMENSION)
@@ -967,7 +980,7 @@ impl PixelCraft {
                 });
                 self.settings_control(ui, "settings-new-sprite-height", |app, ui| {
                     let p = &mut app.power.preferences;
-                    ui.label("Default height");
+                    ui.label(crate::tr("Default height"));
                     let height_limit =
                         MAX_DIMENSION.min(MAX_PIXELS / p.new_sprite_width.clamp(1, MAX_DIMENSION));
                     ui.add(
@@ -982,16 +995,14 @@ impl PixelCraft {
                         "Show pixel grid by default",
                     )
                 });
-                ui.small("Applies to new documents. The current document and view are unchanged.");
+                ui.small(crate::tr("Applies to new documents. The current document and view are unchanged."));
             }
             Page::Shortcuts => {
                 if ui.pc_button("Open keyboard shortcuts…").clicked() {
                     self.leave_settings_for(page);
                     self.action("shortcuts");
                 }
-                ui.small(
-                    "Edit bindings, resolve conflicts and reset shortcuts in the shortcut editor.",
-                );
+                ui.small(crate::tr("Edit bindings, resolve conflicts and reset shortcuts in the shortcut editor."));
             }
             Page::Integrations => {
                 self.settings_control(ui, "settings-assets", |app, ui| {
@@ -1010,7 +1021,7 @@ impl PixelCraft {
                     }
                     r
                 });
-                ui.small("Assistant access is an explicit opt-in for the active editor. Opening Settings never enables it.");
+                ui.small(crate::tr("Assistant access is an explicit opt-in for the active editor. Opening Settings never enables it."));
             }
             Page::Updates => {
                 self.settings_control(ui, "settings-background-updates", |app, ui| {
@@ -1031,7 +1042,7 @@ impl PixelCraft {
                     }
                     r
                 });
-                ui.small("Install verified updates from About PixelCraft.");
+                ui.small(crate::tr("Install verified updates from About PixelCraft."));
             }
         }
     }

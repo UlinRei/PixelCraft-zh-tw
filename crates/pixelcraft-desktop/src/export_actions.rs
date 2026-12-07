@@ -502,7 +502,7 @@ impl PixelCraft {
         if let Some(job) = &self.export_preflight {
             if !job.cancelled.load(std::sync::atomic::Ordering::Relaxed)
                 && fluent::modal_dialog(ctx, "Checking export outputs", |ui| {
-                    ui.label("Checking files before export…");
+                    ui.label(crate::tr("Checking files before export…"));
                     ui.pc_button("Cancel").clicked()
                 })
             {
@@ -520,7 +520,7 @@ impl PixelCraft {
         }
         let mut replace = false;
         let dismiss = fluent::modal_dialog(ctx, "Replace export outputs?", |ui| {
-            ui.label("These files already exist. Replace the listed files?");
+            ui.label(crate::tr("These files already exist. Replace the listed files?"));
             let rows = request.plan.existing();
             let height = ui.text_style_height(&egui::TextStyle::Body);
             egui::ScrollArea::vertical().max_height(180.).show_rows(

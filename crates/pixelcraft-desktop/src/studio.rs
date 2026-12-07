@@ -581,7 +581,7 @@ impl PixelCraft {
                                         .as_ref()
                                         .and_then(|path| path.file_name())
                                         .map_or_else(
-                                            || format!("Untitled {}", index + 1),
+                                            || format!("{} {}", self.translate_ui("document.untitled", "Untitled"), index + 1),
                                             |name| name.to_string_lossy().into_owned(),
                                         );
                                     let label = ui.label(display_name);
@@ -1218,7 +1218,7 @@ impl PixelCraft {
         self.status = format!("Applied {kind}");
     }
     fn rotation_controls(&mut self, ui: &mut egui::Ui) {
-        ui.collapsing("Rotate around a pivot", |ui| {
+        ui.collapsing(crate::tr("Rotate around a pivot"), |ui| {
             let [x, y, w, h] = self.selection_bounds();
             let mut pivot = self.studio.rotation_pivot.unwrap_or([
                 f64::from(x) + f64::from(w) * 0.5,
@@ -1230,13 +1230,13 @@ impl PixelCraft {
                         .range(-360. ..=360.)
                         .suffix("°"),
                 );
-                ui.add(egui::DragValue::new(&mut pivot[0]).prefix("Pivot X "));
-                ui.add(egui::DragValue::new(&mut pivot[1]).prefix("Pivot Y "));
+                ui.add(egui::DragValue::new(&mut pivot[0]).prefix(crate::tr("Pivot X ")));
+                ui.add(egui::DragValue::new(&mut pivot[1]).prefix(crate::tr("Pivot Y ")));
             });
             ui.horizontal(|ui| {
                 ui.pc_selectable_value(&mut self.studio.rotation_rotsprite, false, "Fast");
                 ui.pc_selectable_value(&mut self.studio.rotation_rotsprite, true, "RotSprite")
-                    .on_hover_text("Smooths stepped edges without blending colors.");
+                    .on_hover_text(crate::tr("Smooths stepped edges without blending colors."));
             });
             ui.pc_checkbox(&mut self.studio.rotation_preview, "Preview on canvas");
             let within_budget = !self.studio.rotation_rotsprite
@@ -1379,7 +1379,7 @@ impl PixelCraft {
     }
 
     fn adjustment_controls(&mut self, ui: &mut egui::Ui) {
-        ui.collapsing("Masks and adjustments", |ui| {
+        ui.collapsing(crate::tr("Masks and adjustments"), |ui| {
             let layer = self.session.layer;
             if ui.pc_button("Mask from selection").clicked() {
                 let mut mask = Pixels::empty(self.session.doc.width * self.session.doc.height);
@@ -1426,20 +1426,20 @@ impl PixelCraft {
                     ui.add(
                         egui::DragValue::new(black)
                             .range(0..=white.saturating_sub(1))
-                            .prefix("Black "),
+                            .prefix(crate::tr("Black ")),
                     );
                     ui.add(
                         egui::DragValue::new(white)
                             .range(black.saturating_add(1)..=255)
-                            .prefix("White "),
+                            .prefix(crate::tr("White ")),
                     );
                 }
                 Adjustment::HueSaturation { hue, saturation } => {
-                    ui.add(egui::DragValue::new(hue).range(-180..=180).prefix("Hue "));
+                    ui.add(egui::DragValue::new(hue).range(-180..=180).prefix(crate::tr("Hue ")));
                     ui.add(
                         egui::DragValue::new(saturation)
                             .range(-100..=100)
-                            .prefix("Saturation "),
+                            .prefix(crate::tr("Saturation ")),
                     );
                 }
                 Adjustment::Palette { colors } => {
@@ -1453,7 +1453,7 @@ impl PixelCraft {
                             colors.push((self.bg, self.fg));
                         }
                     }
-                    ui.label(format!("{} color mappings", colors.len()));
+                    ui.label(crate::tr(&format!("{} color mappings", colors.len())));
                 }
             }
             self.studio.adjustment_input = adjustment.clone();
@@ -1621,14 +1621,14 @@ impl PixelCraft {
         } else {
             "Canvas size"
         };
-        egui::Window::new(title)
+        egui::Window::new(crate::tr(title)).id(egui::Id::new(title))
             .open(&mut open)
             .resizable(false)
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
-                    ui.label("Width");
+                    ui.label(crate::tr("Width"));
                     ui.add(egui::DragValue::new(&mut resize.size[0]).range(1..=MAX_DIMENSION));
-                    ui.label("Height");
+                    ui.label(crate::tr("Height"));
                     ui.add(egui::DragValue::new(&mut resize.size[1]).range(1..=MAX_DIMENSION));
                 });
                 if resize.resample {
@@ -1658,7 +1658,7 @@ impl PixelCraft {
                         resize.offset = old_offset;
                     }
                     ui.horizontal(|ui| {
-                        ui.label("Offset");
+                        ui.label(crate::tr("Offset"));
                         if resize.anchor == 9 {
                             ui.add(egui::DragValue::new(&mut resize.offset[0]).prefix("X "));
                             ui.add(egui::DragValue::new(&mut resize.offset[1]).prefix("Y "));
@@ -1667,9 +1667,9 @@ impl PixelCraft {
                             ui.label(format!("X {x}, Y {y}"));
                         }
                     });
-                    ui.checkbox(&mut resize.trim, "Trim content outside canvas")
+                    ui.checkbox(&mut resize.trim, crate::tr("Trim content outside canvas"))
                         .on_hover_text(
-                            "Clear to keep off-canvas pixels and tiles for a later expansion.",
+                            crate::tr("Clear to keep off-canvas pixels and tiles for a later expansion."),
                         );
                 }
                 ui.horizontal(|ui| {
@@ -1737,7 +1737,7 @@ impl PixelCraft {
         };
         let mut open = true;
         let mut export = false;
-        egui::Window::new("Export Tileset Atlas")
+        egui::Window::new(crate::tr("Export Tileset Atlas")).id(egui::Id::new("Export Tileset Atlas"))
             .open(&mut open)
             .resizable(false)
             .show(ctx, |ui| {
@@ -1749,7 +1749,7 @@ impl PixelCraft {
                     ui.add(
                         egui::DragValue::new(&mut options.columns)
                             .range(0..=MAX_DIMENSION)
-                            .prefix("Columns "),
+                            .prefix(crate::tr("Columns ")),
                     );
                     ui.small("0 uses automatic columns");
                 });
@@ -1772,7 +1772,7 @@ impl PixelCraft {
             return;
         }
         let mut open = true;
-        egui::Window::new("Tileset browser")
+        egui::Window::new(crate::tr("Tileset browser")).id(egui::Id::new("Tileset browser"))
             .open(&mut open)
             .default_width(350.)
             .show(ctx, |ui| {
@@ -1787,10 +1787,10 @@ impl PixelCraft {
                             Err(error) => self.status = error,
                         }
                     }
-                    ui.add(egui::DragValue::new(&mut self.tile_size).range(1..=256).prefix("Tile size "));
+                    ui.add(egui::DragValue::new(&mut self.tile_size).range(1..=256).prefix(crate::tr("Tile size ")));
                 });
                 if self.session.doc.tilesets.is_empty() {
-                    ui.label("Import a tilesheet to browse and paint tiles.");
+                    ui.label(crate::tr("Import a tilesheet to browse and paint tiles."));
                     return;
                 }
                 self.studio.tile_browser_set = self.studio.tile_browser_set.min(self.session.doc.tilesets.len() - 1);
@@ -1836,7 +1836,7 @@ impl PixelCraft {
                                     );
                                     let button = egui::Button::image(egui::Image::new(&texture).fit_to_exact_size(Vec2::splat(thumb_size)))
                                         .selected(active_set && selected == id);
-                                    if ui.add(button).on_hover_text(format!("Tile {id}")).clicked() {
+                                    if ui.add(button).on_hover_text(crate::tr(&format!("Tile {id}"))).clicked() {
                                         clicked = Some(id);
                                     }
                                 }
@@ -1862,7 +1862,7 @@ impl PixelCraft {
                     && selected > 0
                     && selected as usize <= count
                 {
-                    ui.label(format!("Tile {selected}"));
+                    ui.label(crate::tr(&format!("Tile {selected}")));
                     ui.horizontal_wrapped(|ui| {
                         for (label, transform) in [
                             ("Flip horizontally", TileTransform::FlipHorizontal),
@@ -1886,7 +1886,7 @@ impl PixelCraft {
                         if ui.pc_button("Duplicate tile").clicked() {
                             self.apply_tile_definition_edit(tileset, TileDefinitionEdit::Duplicate);
                         }
-                        if ui.pc_button("Delete tile").on_hover_text("Clear placements of this tile from every frame and layer using the tileset").clicked() {
+                        if ui.pc_button("Delete tile").on_hover_text(crate::tr("Clear placements of this tile from every frame and layer using the tileset")).clicked() {
                             self.apply_tile_definition_edit(tileset, TileDefinitionEdit::Delete);
                         }
                         if ui.add_enabled(selected > 1, egui::Button::new("Move earlier")).clicked() {
@@ -1895,11 +1895,11 @@ impl PixelCraft {
                         if ui.add_enabled((selected as usize) < count, egui::Button::new("Move later")).clicked() {
                             self.apply_tile_definition_edit(tileset, TileDefinitionEdit::MoveTo(selected + 1));
                         }
-                        ui.menu_button("Move to index…", |ui| {
+                        ui.menu_button(crate::tr("Move to index…"), |ui| {
                             let key = ui.id().with((self.active_tab, tileset, selected));
                             let mut position = ui.data_mut(|data| data.get_temp::<u32>(key))
                                 .unwrap_or(selected).min(count as u32);
-                            ui.add(egui::DragValue::new(&mut position).range(1..=count as u32).prefix("Tile "));
+                            ui.add(egui::DragValue::new(&mut position).range(1..=count as u32).prefix(crate::tr("Tile ")));
                             ui.data_mut(|data| data.insert_temp(key, position));
                             if ui.add_enabled(position != selected, egui::Button::new("Move tile")).clicked() {
                                 self.apply_tile_definition_edit(tileset, TileDefinitionEdit::MoveTo(position));
@@ -1997,14 +1997,14 @@ impl PixelCraft {
         let mut open = true;
         let mut apply = false;
         let mut cancel = false;
-        egui::Window::new("Convert layer to tilemap")
+        egui::Window::new(crate::tr("Convert layer to tilemap")).id(egui::Id::new("Convert layer to tilemap"))
             .open(&mut open)
             .resizable(false)
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
-                    ui.label("Tile width");
+                    ui.label(crate::tr("Tile width"));
                     ui.add(egui::DragValue::new(&mut dialog.width).range(1..=MAX_DIMENSION));
-                    ui.label("Tile height");
+                    ui.label(crate::tr("Tile height"));
                     ui.add(egui::DragValue::new(&mut dialog.height).range(1..=MAX_DIMENSION));
                 });
                 ui.small("Identical tiles share one tileset entry across frames.");
@@ -2029,11 +2029,11 @@ impl PixelCraft {
         self.tile_conversion_dialog(ctx);
         if self.studio.open {
             let mut open = true;
-            egui::Window::new("Drawing & selection studio")
+            egui::Window::new(crate::tr("Drawing & selection studio")).id(egui::Id::new("Drawing & selection studio"))
                 .open(&mut open)
                 .default_width(370.)
                 .show(ctx, |ui| {
-                    ui.strong("Drawing");
+                    ui.strong(crate::tr("Drawing"));
                     ui.horizontal(|ui| {
                         ui.pc_checkbox(&mut self.studio.mirror_x, "Mirror X");
                         ui.pc_checkbox(&mut self.studio.mirror_y, "Mirror Y");
@@ -2061,7 +2061,7 @@ impl PixelCraft {
                         }
                     });
                     ui.separator();
-                    ui.strong("Selection transforms");
+                    ui.strong(crate::tr("Selection transforms"));
                     ui.horizontal(|ui| {
                         ui.add(
                             egui::DragValue::new(&mut self.studio.dx)
@@ -2117,20 +2117,20 @@ impl PixelCraft {
                     ui.separator();
                     self.rotation_controls(ui);
                     self.adjustment_controls(ui);
-                    ui.strong("Shading & effects");
-                    ui.label("Gradient uses the active and alternate colors (X swaps).");
+                    ui.strong(crate::tr("Shading & effects"));
+                    ui.label(crate::tr("Gradient uses the active and alternate colors (X swaps)."));
                     ui.horizontal(|ui| {
                         let mut bg = self.bg;
                         if ui.color_edit_button_srgba_unmultiplied(&mut bg).changed() {
                             self.set_secondary_color(bg, None)
                         }
-                        ui.label("Alternate color");
+                        ui.label(crate::tr("Alternate color"));
                     });
                     ui.horizontal(|ui| {
                         ui.add(
                             egui::DragValue::new(&mut self.studio.ramp_steps)
                                 .range(2..=32)
-                                .prefix("Steps "),
+                                .prefix(crate::tr("Steps ")),
                         );
                         if ui.pc_button("Add shading ramp").clicked() {
                             for (i, c) in workflows::ramp(self.fg, self.bg, self.studio.ramp_steps)
@@ -2242,11 +2242,11 @@ impl PixelCraft {
                 match *layout {
                     SheetLayout::Rows => {
                         ui.add(egui::DragValue::new(&mut self.studio.sheet.columns)
-                            .range(1..=65535).prefix("Maximum columns "));
+                            .range(1..=65535).prefix(crate::tr("Maximum columns ")));
                     }
                     SheetLayout::Columns => {
                         ui.add(egui::DragValue::new(&mut self.studio.sheet.rows)
-                            .range(1..=65535).prefix("Maximum rows "));
+                            .range(1..=65535).prefix(crate::tr("Maximum rows ")));
                     }
                     _ => {}
                 }
@@ -2257,7 +2257,7 @@ impl PixelCraft {
                         let input = egui::DragValue::new(&mut value).range(0..=MAX_DIMENSION).prefix(label)
                             .custom_formatter(|value, _| if value == 0.0 { "Auto".to_owned() } else { format!("{value:.0}") })
                             .custom_parser(|text| if text.eq_ignore_ascii_case("auto") { Some(0.0) } else { text.parse().ok() });
-                        if ui.add(input).on_hover_text("Canvas size before export scaling. Zero fits the samples automatically.").changed() {
+                        if ui.add(input).on_hover_text(crate::tr("Canvas size before export scaling. Zero fits the samples automatically.")).changed() {
                             *setting = (value > 0).then_some(value);
                         }
                     }
@@ -2283,7 +2283,7 @@ impl PixelCraft {
                     ui.add(
                         egui::DragValue::new(&mut options.inner_padding)
                             .range(0..=256)
-                            .prefix("Inner "),
+                            .prefix(crate::tr("Inner ")),
                     );
                 });
                 ui.pc_checkbox(&mut self.studio.sheet.trim, "Trim transparent borders");
@@ -2322,12 +2322,12 @@ impl PixelCraft {
                         ui.add(
                             egui::DragValue::new(&mut first)
                                 .range(1..=last)
-                                .prefix("First "),
+                                .prefix(crate::tr("First ")),
                         );
                         ui.add(
                             egui::DragValue::new(&mut last)
                                 .range(first..=max)
-                                .prefix("Last "),
+                                .prefix(crate::tr("Last ")),
                         );
                     });
                     *start = first - 1;
@@ -2339,9 +2339,9 @@ impl PixelCraft {
                 );
                 if self.studio.sheet_use_timeline_layers {
                     let count = self.session.timeline_layers.selected.len().max(1);
-                    ui.small(format!(
+                    ui.small(crate::tr(&format!(
                         "{count} selected · groups include visible descendants"
-                    ));
+                    )));
                 }
                 egui::ComboBox::from_label("Engine preset")
                     .selected_text(&self.studio.sheet.preset)
@@ -2376,13 +2376,13 @@ impl PixelCraft {
                     "Split layers into samples",
                 );
                 ui.pc_checkbox(&mut self.studio.sheet.split_grid, "Split by drawing grid");
-                ui.collapsing("Export names", |ui| {
-                    ui.label("Frame filename template");
+                ui.collapsing(crate::tr("Export names"), |ui| {
+                    ui.label(crate::tr("Frame filename template"));
                     ui.add(
                         egui::TextEdit::singleline(&mut self.studio.sheet.filename_template)
                             .hint_text("{sample}"),
                     );
-                    ui.label("Animation tag template");
+                    ui.label(crate::tr("Animation tag template"));
                     ui.add(
                         egui::TextEdit::singleline(&mut self.studio.sheet.tag_template)
                             .hint_text("{tag}"),

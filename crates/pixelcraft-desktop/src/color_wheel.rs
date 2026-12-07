@@ -106,7 +106,7 @@ impl ColorWheel {
 
 impl PixelCraft {
     pub(super) fn color_wheel_ui(&mut self, ui: &mut egui::Ui) {
-        ui.collapsing("Color wheel", |ui| {
+        ui.collapsing(self.translate_ui("inspector.color-wheel", "Color wheel"), |ui| {
             ui.horizontal_wrapped(|ui| {
                 egui::ComboBox::from_id_salt("wheel-mode")
                     .selected_text(self.color_wheel.mode.label())
@@ -117,7 +117,8 @@ impl PixelCraft {
                     });
             });
             ui.horizontal(|ui| {
-                ui.pc_selectable_value(&mut self.color_wheel.secondary, false, "Primary swatch");
+                let primary_swatch = self.translate_ui("color.primary-swatch", "Primary swatch");
+                ui.pc_selectable_value(&mut self.color_wheel.secondary, false, primary_swatch);
                 ui.pc_selectable_value(&mut self.color_wheel.secondary, true, "Secondary swatch");
             });
             let mode = self.color_wheel.mode;

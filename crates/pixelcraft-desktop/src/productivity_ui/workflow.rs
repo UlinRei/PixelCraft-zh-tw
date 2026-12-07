@@ -123,22 +123,33 @@ impl PixelCraft {
         if !self.power.open {
             return;
         }
-        let title = self.power.workflow_page.title();
-        let footer_key = egui::Id::new(("workflow-footer-id", title));
-        let close = fluent::modal_dialog_sized(ctx, title, 560., |ui| {
-            let mut outside = vec![egui::Id::new(("editor-dialog", title)).with("close")];
+        let title_key = match self.power.workflow_page {
+            WorkflowPage::Index => "workflow.index",
+            WorkflowPage::Palette => "workflow.palette",
+            WorkflowPage::Brushes => "workflow.brushes",
+            WorkflowPage::References => "workflow.references",
+            WorkflowPage::ImportGrid => "workflow.import-grid",
+            WorkflowPage::Tags => "workflow.tags",
+            WorkflowPage::Atlas => "workflow.atlas",
+            WorkflowPage::Assistants => "workflow.assistants",
+            WorkflowPage::Recent => "workflow.recent",
+        };
+        let title = self.translate_ui(title_key, self.power.workflow_page.title());
+        let footer_key = egui::Id::new(("workflow-footer-id", title.clone()));
+        let close = fluent::modal_dialog_sized(ctx, &title, 560., |ui| {
+            let mut outside = vec![egui::Id::new(("editor-dialog", title.clone())).with("close")];
             if let Some(id) = ctx.data(|data| data.get_temp::<egui::Id>(footer_key)) {
                 outside.push(id);
             }
             if self.power.workflow_page != WorkflowPage::Index {
-                let back = ui.pc_small_button("‹ All workflow tools");
+                let back = ui.pc_small_button(format!("‹ {}", self.translate_ui("workflow.all-tools", "All workflow tools")));
                 outside.push(back.id);
                 if back.clicked() {
                     self.power.workflow_page = WorkflowPage::Index;
                 }
             }
             let _scroll = egui::ScrollArea::vertical()
-                .id_salt(("workflow", title))
+                .id_salt(("workflow", title.clone()))
                 .max_height((ctx.content_rect().height() - 170.).max(48.))
                 .show(ui, |ui| {
                     self.workflow_ui(ui, ctx);
@@ -154,7 +165,7 @@ impl PixelCraft {
             });
             ui.separator();
             let done = ui
-                .push_id(("workflow-footer", title), |ui| ui.pc_button("Done"))
+                .push_id(("workflow-footer", title.clone()), |ui| ui.pc_button(self.translate_ui("common.done", "Done")))
                 .inner;
             ctx.data_mut(|data| data.insert_temp(footer_key, done.id));
             done.clicked()
@@ -166,18 +177,18 @@ impl PixelCraft {
     fn workflow_ui(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         match self.power.workflow_page {
             WorkflowPage::Index => {
-                ui.label("Choose a task. Each tool keeps its own options.");
-                for (id, label) in [
-                    ("palette-tools", "Palette tools"),
-                    ("brushes", "Brushes and selection"),
-                    ("references", "Reference images"),
-                    ("import-grid", "Import sprite sheet"),
-                    ("batch-tags", "Export animation tags"),
-                    ("atlas", "Export multi-file atlas"),
-                    ("assistants", "Assistant access"),
-                    ("recent-files", "Recent files"),
+                ui.label(self.translate_ui("workflow.choose-task", "Choose a task. Each tool keeps its own options."));
+                for (id, key, fallback) in [
+                    ("palette-tools", "workflow.palette", "Palette tools"),
+                    ("brushes", "workflow.brushes", "Brushes and selection"),
+                    ("references", "workflow.references", "Reference images"),
+                    ("import-grid", "workflow.import-grid", "Import sprite sheet"),
+                    ("batch-tags", "workflow.tags", "Export animation tags"),
+                    ("atlas", "workflow.atlas", "Export multi-file atlas"),
+                    ("assistants", "workflow.assistants", "Assistant access"),
+                    ("recent-files", "workflow.recent", "Recent files"),
                 ] {
-                    if ui.pc_button(label).clicked() {
+                    if ui.pc_button(self.translate_ui(key, fallback)).clicked() {
                         self.open_workflow_destination(id);
                     }
                 }
@@ -208,12 +219,15 @@ impl PixelCraft {
                 ui.small("HEX supports RGBA. JASC PAL and GIMP GPL store RGB.");
             }
             WorkflowPage::Brushes => {
-                if ui_icons::button(ui, "wand", "Magic Wand", false, false).clicked() {
+                let contiguous_label = self.translate_ui("workflow.contiguous", "Contiguous matching");
+                let tolerance_label = self.translate_ui("workflow.tolerance", "Color tolerance");
+                let shade_label = self.translate_ui("workflow.shade-previous", "Shade toward previous palette color");
+                if ui_icons::button(ui, "wand", &self.translate_ui("tool.wand", "Magic Wand"), false, false).clicked() {
                     self.action("wand");
                 }
-                ui.pc_checkbox(&mut self.power.contiguous, "Contiguous matching");
+                ui.pc_checkbox(&mut self.power.contiguous, contiguous_label);
                 ui.add(
-                    egui::Slider::new(&mut self.power.tolerance, 0..=255).text("Color tolerance"),
+                    egui::Slider::new(&mut self.power.tolerance, 0..=255).text(tolerance_label),
                 );
                 ui.horizontal(|ui| {
                     for op in [
@@ -224,16 +238,16 @@ impl PixelCraft {
                         ui.pc_selectable_value(&mut self.power.selection_op, op, format!("{op:?}"));
                     }
                 });
-                ui.small("Shift-click adds; Ctrl/Cmd-click subtracts.");
+                ui.small(self.translate_ui("workflow.selection-hint", "Shift-click adds; Ctrl/Cmd-click subtracts."));
                 self.brush_mode_ui(ui);
-                if ui.pc_button("Capture selection as stamp").clicked() {
+                if ui.pc_button(self.translate_ui("workflow.capture-stamp", "Capture selection as stamp")).clicked() {
                     self.capture_stamp();
                 }
                 ui.pc_checkbox(
                     &mut self.power.reverse,
-                    "Shade toward previous palette color",
+                    shade_label,
                 );
-                ui.small("Dither alternates active/alternate colors on the canvas grid. Shade changes each pixel once per stroke.");
+                ui.small(crate::tr("Dither alternates active/alternate colors on the canvas grid. Shade changes each pixel once per stroke."));
                 self.brush_dynamics_controls(ui);
                 self.brush_library_ui(ui);
             }
@@ -280,7 +294,7 @@ impl PixelCraft {
             }
             WorkflowPage::Atlas => self.atlas_export_ui(ui),
             WorkflowPage::Assistants => {
-                ui.label("The MCP server and CLI can work on files without opening the editor.");
+                ui.label(crate::tr("The MCP server and CLI can work on files without opening the editor."));
                 ui.monospace("pixelcraft --help\npixelcraft --mcp");
                 let mut enabled = self.power.bridge.is_some();
                 if ui
@@ -310,8 +324,8 @@ impl PixelCraft {
                     }
                 }
                 if let Some(b) = &self.power.bridge {
-                    ui.label("Live access is active only while this checkbox is enabled.");
-                    ui.label("Use this MCP server command:");
+                    ui.label(crate::tr("Live access is active only while this checkbox is enabled."));
+                    ui.label(crate::tr("Use this MCP server command:"));
                     ui.monospace(format!(
                         "pixelcraft --mcp --live \"{}\"",
                         b.config.display()
@@ -329,7 +343,7 @@ impl PixelCraft {
                         .inner
                         .on_hover_text(path.display().to_string())
                         .on_disabled_hover_text(
-                            "This file is no longer available at its saved path",
+                            crate::tr("This file is no longer available at its saved path"),
                         )
                         .clicked()
                     {

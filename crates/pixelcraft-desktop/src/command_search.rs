@@ -371,7 +371,7 @@ impl PixelCraft {
             let query = ui.add(
                 egui::TextEdit::singleline(&mut self.command_search.query)
                     .id(egui::Id::new("command-query"))
-                    .hint_text("Type a command or action ID")
+                    .hint_text(crate::tr("Type a command or action ID"))
                     .desired_width(f32::INFINITY),
             );
             if focus {
@@ -429,7 +429,7 @@ impl PixelCraft {
                 .max_height((ctx.content_rect().height() - 180.).clamp(60., 360.))
                 .show(ui, |ui| {
                     if filtered.is_empty() {
-                        ui.weak("No matching commands");
+                        ui.weak(crate::tr("No matching commands"));
                     }
                     for entry in filtered {
                         let selected = self.command_search.selected.as_ref() == Some(&entry.id);
