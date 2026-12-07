@@ -393,7 +393,10 @@ impl PixelCraft {
         if ui.put(apply, egui::Button::new("Apply")).clicked() {
             self.apply_canvas_transform();
         }
-        if ui.put(cancel, egui::Button::new(crate::tr("Cancel"))).clicked() {
+        if ui
+            .put(cancel, egui::Button::new(crate::tr("Cancel")))
+            .clicked()
+        {
             self.canvas_transform = None;
             self.status = "Canvas transform cancelled".into();
             return;
@@ -753,7 +756,9 @@ impl PixelCraft {
             }
             response
                 .on_hover_cursor(egui::CursorIcon::Move)
-                .on_hover_text(crate::tr("Drag the rotation pivot. Double-click to center it."));
+                .on_hover_text(crate::tr(
+                    "Drag the rotation pivot. Double-click to center it.",
+                ));
         }
         let mark = point(state.pivot.x, state.pivot.y);
         painter.circle_stroke(mark, 5., Stroke::new(3., Color32::from_black_alpha(195)));

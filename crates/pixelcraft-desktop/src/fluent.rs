@@ -19,11 +19,17 @@ pub(super) fn install_fonts(ctx: &egui::Context) {
     }
     fonts.font_data.insert(
         "GenSeki Gothic TW".into(),
-        egui::FontData::from_static(include_bytes!("../../../assets/fonts/GenSekiGothic2TW-M.otf")).into(),
+        egui::FontData::from_static(include_bytes!(
+            "../../../assets/fonts/GenSekiGothic2TW-M.otf"
+        ))
+        .into(),
     );
     fonts.font_data.insert(
         "GenSeki Gothic TW bold".into(),
-        egui::FontData::from_static(include_bytes!("../../../assets/fonts/GenSekiGothic2TW-B.otf")).into(),
+        egui::FontData::from_static(include_bytes!(
+            "../../../assets/fonts/GenSekiGothic2TW-B.otf"
+        ))
+        .into(),
     );
     fonts
         .families
@@ -43,9 +49,10 @@ pub(super) fn install_fonts(ctx: &egui::Context) {
     #[cfg(target_os = "windows")]
     if let Ok(bytes) = std::fs::read(r"C:\Windows\Fonts\NotoSansTC-VF.ttf") {
         // 系統繁中字型作為最後 fallback，處理自訂字型未涵蓋的字元。
-        fonts
-            .font_data
-            .insert("Windows Traditional Chinese fallback".into(), egui::FontData::from_owned(bytes).into());
+        fonts.font_data.insert(
+            "Windows Traditional Chinese fallback".into(),
+            egui::FontData::from_owned(bytes).into(),
+        );
         fonts
             .families
             .get_mut(&egui::FontFamily::Proportional)
@@ -729,42 +736,55 @@ impl PixelCraft {
                 self.color_wheel_ui(ui);
                 ui.add_space(8.);
                 ui.horizontal(|ui| {
-                    if ui_icons::local_button(ui, "plus", &self.translate_ui("inspector.add-color", "Add color")).clicked() {
+                    if ui_icons::local_button(
+                        ui,
+                        "plus",
+                        &self.translate_ui("inspector.add-color", "Add color"),
+                    )
+                    .clicked()
+                    {
                         self.add_named_color();
                     }
                     ui.menu_button("…", |ui| {
-                        ui.menu_button(self.translate_ui("color.harmonies", "Color harmonies"), |ui| {
-                            for (key, fallback, angles) in [
-                                ("color.complementary", "Complementary", &[180.][..]),
-                                ("color.analogous", "Analogous", &[-30., 30.]),
-                                ("color.triadic", "Triadic", &[120., 240.]),
-                                ("color.split-complementary", "Split complementary", &[150., 210.]),
-                            ] {
-                                ui.menu_button(self.translate_ui(key, fallback), |ui| {
-                                    for &angle in angles {
-                                        let color = harmony_color(self.fg, angle);
-                                        let hex = format!(
-                                            "#{:02X}{:02X}{:02X}",
-                                            color[0], color[1], color[2]
-                                        );
-                                        let swatch = Color32::from_rgba_unmultiplied(
-                                            color[0], color[1], color[2], color[3],
-                                        );
-                                        if ui
-                                            .horizontal(|ui| {
-                                                ui.colored_label(swatch, "■");
-                                                ui.pc_button(hex)
-                                            })
-                                            .inner
-                                            .clicked()
-                                        {
-                                            self.set_active_color(color);
-                                            ui.close();
+                        ui.menu_button(
+                            self.translate_ui("color.harmonies", "Color harmonies"),
+                            |ui| {
+                                for (key, fallback, angles) in [
+                                    ("color.complementary", "Complementary", &[180.][..]),
+                                    ("color.analogous", "Analogous", &[-30., 30.]),
+                                    ("color.triadic", "Triadic", &[120., 240.]),
+                                    (
+                                        "color.split-complementary",
+                                        "Split complementary",
+                                        &[150., 210.],
+                                    ),
+                                ] {
+                                    ui.menu_button(self.translate_ui(key, fallback), |ui| {
+                                        for &angle in angles {
+                                            let color = harmony_color(self.fg, angle);
+                                            let hex = format!(
+                                                "#{:02X}{:02X}{:02X}",
+                                                color[0], color[1], color[2]
+                                            );
+                                            let swatch = Color32::from_rgba_unmultiplied(
+                                                color[0], color[1], color[2], color[3],
+                                            );
+                                            if ui
+                                                .horizontal(|ui| {
+                                                    ui.colored_label(swatch, "■");
+                                                    ui.pc_button(hex)
+                                                })
+                                                .inner
+                                                .clicked()
+                                            {
+                                                self.set_active_color(color);
+                                                ui.close();
+                                            }
                                         }
-                                    }
-                                });
-                            }
-                        });
+                                    });
+                                }
+                            },
+                        );
                         ui.label(self.translate_ui("color.name", "Color name"));
                         ui.text_edit_singleline(&mut self.named_colors[self.active_color].0);
                         if self.named_colors.len() > 1
@@ -777,14 +797,20 @@ impl PixelCraft {
                             ui.close();
                         }
                         if ui
-                            .pc_command_button("savepalette", self.translate_ui("color.save-palette", "Save palette…"))
+                            .pc_command_button(
+                                "savepalette",
+                                self.translate_ui("color.save-palette", "Save palette…"),
+                            )
                             .clicked()
                         {
                             self.studio_action("savepalette");
                             ui.close();
                         }
                         if ui
-                            .pc_command_button("loadpalette", self.translate_ui("color.load-palette", "Load palette…"))
+                            .pc_command_button(
+                                "loadpalette",
+                                self.translate_ui("color.load-palette", "Load palette…"),
+                            )
                             .clicked()
                         {
                             self.studio_action("loadpalette");
@@ -1162,7 +1188,10 @@ impl PixelCraft {
         let mut shape = self.session.doc.brush_shape;
         egui::ComboBox::from_id_salt("brush_shape")
             .width(90.)
-                .selected_text(self.translate_ui(&format!("brush-shape.{shape:?}").to_lowercase(), &format!("{shape:?}")))
+            .selected_text(self.translate_ui(
+                &format!("brush-shape.{shape:?}").to_lowercase(),
+                &format!("{shape:?}"),
+            ))
             .show_ui(ui, |ui| {
                 for v in [
                     BrushShape::Round,
@@ -1172,7 +1201,14 @@ impl PixelCraft {
                     BrushShape::Vertical,
                 ] {
                     let fallback = format!("{v:?}");
-                    ui.pc_selectable_value(&mut shape, v, self.translate_ui(&format!("brush-shape.{}", fallback.to_lowercase()), &fallback));
+                    ui.pc_selectable_value(
+                        &mut shape,
+                        v,
+                        self.translate_ui(
+                            &format!("brush-shape.{}", fallback.to_lowercase()),
+                            &fallback,
+                        ),
+                    );
                 }
             });
         if shape != self.session.doc.brush_shape {
@@ -1197,8 +1233,8 @@ impl PixelCraft {
                     .tileset
                     .is_none()
             {
-            let dynamics = self.translate_ui("toolbar.dynamics", "Dynamics");
-            ui.menu_button(dynamics, |ui| self.brush_dynamics_controls(ui));
+                let dynamics = self.translate_ui("toolbar.dynamics", "Dynamics");
+                ui.menu_button(dynamics, |ui| self.brush_dynamics_controls(ui));
             }
         }
         ui.separator();
@@ -1266,7 +1302,10 @@ impl PixelCraft {
         if zoom != current_zoom {
             self.set_active_canvas_zoom(zoom);
         }
-        if ui.pc_command_button("fit", self.translate_ui("view.fit", "Fit")).clicked() {
+        if ui
+            .pc_command_button("fit", self.translate_ui("view.fit", "Fit"))
+            .clicked()
+        {
             self.action("fit");
         }
         ui.scope(|ui| {
@@ -1279,12 +1318,16 @@ impl PixelCraft {
                         Vec2::splat(20.),
                     ))
                     .tint(Color32::WHITE),
-                    RichText::new(self.translate_ui("toolbar.export", "Export")).color(Color32::WHITE),
+                    RichText::new(self.translate_ui("toolbar.export", "Export"))
+                        .color(Color32::WHITE),
                 ),
                 |ui| {
                     if ui
                         .add_enabled_ui(self.can_repeat_export(), |ui| {
-                            ui.pc_command_button("repeat-export", &self.translate_ui("export.repeat", "Repeat Last Export"))
+                            ui.pc_command_button(
+                                "repeat-export",
+                                self.translate_ui("export.repeat", "Repeat Last Export"),
+                            )
                         })
                         .inner
                         .clicked()
@@ -1299,13 +1342,16 @@ impl PixelCraft {
                         ("gif", "export.gif"),
                         ("mp4", "export.mp4"),
                     ] {
-                        let label = self.translate_ui(label, match command {
-                            "png" => "Export PNG…",
-                            "sheet" => "Sprite sheet…",
-                            "png-sequence" => "PNG sequence…",
-                            "gif" => "Animation GIF…",
-                            _ => "Video MP4…",
-                        });
+                        let label = self.translate_ui(
+                            label,
+                            match command {
+                                "png" => "Export PNG…",
+                                "sheet" => "Sprite sheet…",
+                                "png-sequence" => "PNG sequence…",
+                                "gif" => "Animation GIF…",
+                                _ => "Video MP4…",
+                            },
+                        );
                         if ui.pc_command_button(command, &label).clicked() {
                             self.action(command);
                             ui.close();

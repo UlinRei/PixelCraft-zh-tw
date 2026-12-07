@@ -106,74 +106,87 @@ impl ColorWheel {
 
 impl PixelCraft {
     pub(super) fn color_wheel_ui(&mut self, ui: &mut egui::Ui) {
-        ui.collapsing(self.translate_ui("inspector.color-wheel", "Color wheel"), |ui| {
-            ui.horizontal_wrapped(|ui| {
-                egui::ComboBox::from_id_salt("wheel-mode")
-                    .selected_text(self.color_wheel.mode.label())
-                    .show_ui(ui, |ui| {
-                        for mode in [Wheel::Rgb, Wheel::Ryb, Wheel::Normal] {
-                            ui.pc_selectable_value(&mut self.color_wheel.mode, mode, mode.label());
-                        }
-                    });
-            });
-            ui.horizontal(|ui| {
-                let primary_swatch = self.translate_ui("color.primary-swatch", "Primary swatch");
-                ui.pc_selectable_value(&mut self.color_wheel.secondary, false, primary_swatch);
-                ui.pc_selectable_value(&mut self.color_wheel.secondary, true, "Secondary swatch");
-            });
-            let mode = self.color_wheel.mode;
-            let secondary = self.color_wheel.secondary;
-            let mut color = if secondary { self.bg } else { self.fg };
-            let original = color;
-            let [hue, saturation, mut value] = rgb_to_hsv(color);
-            if mode != Wheel::Normal {
-                if ui
-                    .add(egui::Slider::new(&mut value, 0.0..=1.0).text("Value"))
-                    .changed()
-                {
-                    color = hsv_to_rgb([hue, saturation, value], color[3]);
-                }
-            } else {
-                value = 1.;
-            }
-            ui.add(egui::Slider::new(&mut color[3], 0..=255).text("Alpha"));
-            let size = ui.available_width().min(160.);
-            let texture = self.color_wheel.texture(ui.ctx(), value);
-            let response = ui
-                .add(
-                    egui::Image::new(texture)
-                        .fit_to_exact_size(Vec2::splat(size))
-                        .sense(Sense::click_and_drag()),
-                )
-                .on_hover_cursor(egui::CursorIcon::Crosshair);
-            let radius = response.rect.width() / 2.;
-            if (response.clicked() || response.dragged_by(egui::PointerButton::Primary))
-                && let Some(pointer) = response.interact_pointer_pos()
-            {
-                color = mode.color((pointer - response.rect.center()) / radius, value, color[3]);
-            }
-            let position = response.rect.center() + mode.position(color) * radius;
-            ui.painter()
-                .circle_stroke(position, 4., Stroke::new(2., Color32::BLACK));
-            ui.painter()
-                .circle_stroke(position, 4., Stroke::new(1., Color32::WHITE));
-            #[cfg(test)]
-            ui.ctx().data_mut(|data| {
-                data.insert_temp(egui::Id::new("color-wheel-disk"), response.rect)
-            });
-            if color != original {
-                if secondary {
-                    let index = self
-                        .doc
-                        .palette_for(self.session.frame)
-                        .iter()
-                        .position(|&swatch| swatch == color);
-                    self.set_secondary_color(color, index);
+        ui.collapsing(
+            self.translate_ui("inspector.color-wheel", "Color wheel"),
+            |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    egui::ComboBox::from_id_salt("wheel-mode")
+                        .selected_text(self.color_wheel.mode.label())
+                        .show_ui(ui, |ui| {
+                            for mode in [Wheel::Rgb, Wheel::Ryb, Wheel::Normal] {
+                                ui.pc_selectable_value(
+                                    &mut self.color_wheel.mode,
+                                    mode,
+                                    mode.label(),
+                                );
+                            }
+                        });
+                });
+                ui.horizontal(|ui| {
+                    let primary_swatch =
+                        self.translate_ui("color.primary-swatch", "Primary swatch");
+                    ui.pc_selectable_value(&mut self.color_wheel.secondary, false, primary_swatch);
+                    ui.pc_selectable_value(
+                        &mut self.color_wheel.secondary,
+                        true,
+                        "Secondary swatch",
+                    );
+                });
+                let mode = self.color_wheel.mode;
+                let secondary = self.color_wheel.secondary;
+                let mut color = if secondary { self.bg } else { self.fg };
+                let original = color;
+                let [hue, saturation, mut value] = rgb_to_hsv(color);
+                if mode != Wheel::Normal {
+                    if ui
+                        .add(egui::Slider::new(&mut value, 0.0..=1.0).text("Value"))
+                        .changed()
+                    {
+                        color = hsv_to_rgb([hue, saturation, value], color[3]);
+                    }
                 } else {
-                    self.set_active_color(color);
+                    value = 1.;
                 }
-            }
-        });
+                ui.add(egui::Slider::new(&mut color[3], 0..=255).text("Alpha"));
+                let size = ui.available_width().min(160.);
+                let texture = self.color_wheel.texture(ui.ctx(), value);
+                let response = ui
+                    .add(
+                        egui::Image::new(texture)
+                            .fit_to_exact_size(Vec2::splat(size))
+                            .sense(Sense::click_and_drag()),
+                    )
+                    .on_hover_cursor(egui::CursorIcon::Crosshair);
+                let radius = response.rect.width() / 2.;
+                if (response.clicked() || response.dragged_by(egui::PointerButton::Primary))
+                    && let Some(pointer) = response.interact_pointer_pos()
+                {
+                    color =
+                        mode.color((pointer - response.rect.center()) / radius, value, color[3]);
+                }
+                let position = response.rect.center() + mode.position(color) * radius;
+                ui.painter()
+                    .circle_stroke(position, 4., Stroke::new(2., Color32::BLACK));
+                ui.painter()
+                    .circle_stroke(position, 4., Stroke::new(1., Color32::WHITE));
+                #[cfg(test)]
+                ui.ctx().data_mut(|data| {
+                    data.insert_temp(egui::Id::new("color-wheel-disk"), response.rect)
+                });
+                if color != original {
+                    if secondary {
+                        let index = self
+                            .doc
+                            .palette_for(self.session.frame)
+                            .iter()
+                            .position(|&swatch| swatch == color);
+                        self.set_secondary_color(color, index);
+                    } else {
+                        self.set_active_color(color);
+                    }
+                }
+            },
+        );
     }
 }
 

@@ -634,8 +634,16 @@ impl PixelCraft {
     }
     pub(super) fn density_options(&mut self, ui: &mut egui::Ui) {
         let before = self.power.preferences.comfortable;
-        ui.selectable_value(&mut self.power.preferences.comfortable, false, crate::tr("Compact"));
-        ui.selectable_value(&mut self.power.preferences.comfortable, true, crate::tr("Comfortable"));
+        ui.selectable_value(
+            &mut self.power.preferences.comfortable,
+            false,
+            crate::tr("Compact"),
+        );
+        ui.selectable_value(
+            &mut self.power.preferences.comfortable,
+            true,
+            crate::tr("Comfortable"),
+        );
         if before != self.power.preferences.comfortable {
             self.set_editor_density(self.power.preferences.comfortable);
         }
@@ -1443,7 +1451,11 @@ impl PixelCraft {
             PaintInk::LockAlpha => self.translate_ui("ink.lock-alpha", "Lock Alpha"),
         };
         egui::ComboBox::from_id_salt("drawing-ink")
-            .selected_text(format!("{} · {}", self.translate_ui("ink.title", "Ink"), label(ink)))
+            .selected_text(format!(
+                "{} · {}",
+                self.translate_ui("ink.title", "Ink"),
+                label(ink)
+            ))
             .show_ui(ui, |ui| {
                 for value in [
                     PaintInk::Default,
@@ -1782,7 +1794,9 @@ impl PixelCraft {
             if ui
                 .add_enabled_ui(self.reference_root().is_some(), |ui| {
                     ui.pc_button("Link image…")
-                        .on_disabled_hover_text(crate::tr("Save the project before linking an image."))
+                        .on_disabled_hover_text(crate::tr(
+                            "Save the project before linking an image.",
+                        ))
                         .clicked()
                 })
                 .inner
@@ -2088,7 +2102,10 @@ impl PixelCraft {
             preview.cells.len()
         )));
         if options.skip_transparent {
-            ui.small(crate::tr(&format!("{} transparent cells skipped", preview.skipped)));
+            ui.small(crate::tr(&format!(
+                "{} transparent cells skipped",
+                preview.skipped
+            )));
         }
         let dimensions = Vec2::new(image.width() as f32, image.height() as f32);
         let scale = (ui.available_width() / dimensions.x)
@@ -2405,7 +2422,10 @@ impl PixelCraft {
     }
     pub(super) fn brush_mode_ui(&mut self, ui: &mut egui::Ui) {
         egui::ComboBox::from_id_salt(ui.id().with("brush-mode"))
-            .selected_text(self.translate_ui(&format!("brush.{:?}", self.power.mode).to_lowercase(), &format!("{:?}", self.power.mode)))
+            .selected_text(self.translate_ui(
+                &format!("brush.{:?}", self.power.mode).to_lowercase(),
+                &format!("{:?}", self.power.mode),
+            ))
             .width(126.)
             .show_ui(ui, |ui| {
                 let modes = [
@@ -2471,9 +2491,9 @@ impl PixelCraft {
                 for pattern in [Smooth, Bayer2, Bayer4, Bayer8, Installed] {
                     ui.add_enabled_ui(pattern != Installed || has_matrix, |ui| {
                         ui.pc_selectable_value(&mut options.pattern, pattern, pattern.label())
-                            .on_disabled_hover_text(
-                                crate::tr("Apply a dithering matrix from Extensions first."),
-                            );
+                            .on_disabled_hover_text(crate::tr(
+                                "Apply a dithering matrix from Extensions first.",
+                            ));
                     });
                 }
             });

@@ -311,7 +311,11 @@ impl PixelCraft {
                 .show(ui, |ui| {
                     for name in brushes {
                         ui.horizontal(|ui| {
-                            if ui.pc_button(&name).on_hover_text(crate::tr("Load brush")).clicked() {
+                            if ui
+                                .pc_button(&name)
+                                .on_hover_text(crate::tr("Load brush"))
+                                .clicked()
+                            {
                                 self.status = self
                                     .apply_brush_preset(&name)
                                     .err()

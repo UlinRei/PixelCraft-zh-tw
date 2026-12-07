@@ -318,7 +318,7 @@ jobs:
           $version = $version -replace '[^A-Za-z0-9._-]', '-'
           $output = "PixelCraft-$version-x86_64-Setup"
           "OUTPUT=$output.exe" >> $env:GITHUB_ENV
-          "PORTABLE=PixelCraft-$version-x86_64-Portable.exe" >> $env:GITHUB_ENV
+          "PORTABLE=PixelCraft-$version.exe" >> $env:GITHUB_ENV
           $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (!(Test-Path $compiler)) { throw 'Inno Setup 6 is missing from the Windows runner' }
           & $compiler "/DAppVersion=$appVersion" "/DOutputName=$output" packaging/windows.iss

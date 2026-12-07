@@ -77,7 +77,11 @@ impl SettingsEntry {
     // 顯示用路徑：各段落分別翻譯，搜尋仍使用英文路徑
     fn display_path(&self) -> String {
         if self.id == format!("settings-{}", self.page.id()) {
-            format!("{} / {}", crate::tr("Settings"), crate::tr(self.page.label()))
+            format!(
+                "{} / {}",
+                crate::tr("Settings"),
+                crate::tr(self.page.label())
+            )
         } else {
             format!(
                 "{} / {} / {}",
@@ -489,9 +493,11 @@ impl PixelCraft {
                 search.request_focus();
             }
         });
-        let recovery = ui.pc_button("Reset interface scale").on_hover_text(
-            crate::tr("Restore 100% interface size immediately. Document and canvas zoom stay unchanged."),
-        );
+        let recovery = ui
+            .pc_button("Reset interface scale")
+            .on_hover_text(crate::tr(
+                "Restore 100% interface size immediately. Document and canvas zoom stay unchanged.",
+            ));
         #[cfg(test)]
         ui.ctx().data_mut(|d| {
             d.insert_temp(egui::Id::new("settings-scale-recovery"), recovery.rect);
@@ -535,7 +541,9 @@ impl PixelCraft {
                         ui.label(crate::tr("No settings found. Try another search or Clear."));
                     }
                     for entry in results {
-                        let response = ui.pc_button(entry.display_path()).on_hover_text(crate::tr(entry.description));
+                        let response = ui
+                            .pc_button(entry.display_path())
+                            .on_hover_text(crate::tr(entry.description));
                         #[cfg(test)]
                         ui.ctx().data_mut(|d| {
                             d.insert_temp(
@@ -570,8 +578,10 @@ impl PixelCraft {
                                 )
                             });
                             for destination in Page::ALL {
-                                let response =
-                                    ui.selectable_label(page == destination, crate::tr(destination.label()));
+                                let response = ui.selectable_label(
+                                    page == destination,
+                                    crate::tr(destination.label()),
+                                );
                                 #[cfg(test)]
                                 ui.ctx().data_mut(|d| {
                                     d.insert_temp(
@@ -645,7 +655,9 @@ impl PixelCraft {
             .max_height(height)
             .show(ui, |ui| {
                 ui.heading(page.label());
-                ui.small(crate::tr("Application preferences. Changes apply immediately."));
+                ui.small(crate::tr(
+                    "Application preferences. Changes apply immediately.",
+                ));
                 self.settings_page_controls(ui, page);
                 if page.has_defaults() {
                     ui.add_space(12.);
@@ -789,7 +801,9 @@ impl PixelCraft {
                     })
                     .inner
                 });
-                ui.small(crate::tr("100% interface zoom follows system display scaling."));
+                ui.small(crate::tr(
+                    "100% interface zoom follows system display scaling.",
+                ));
                 self.settings_control(ui, "settings-interface-scale", |app, ui| {
                     ui.add(
                         egui::Slider::new(&mut app.power.preferences.interface_scale, 0.5..=3.)
@@ -995,14 +1009,18 @@ impl PixelCraft {
                         "Show pixel grid by default",
                     )
                 });
-                ui.small(crate::tr("Applies to new documents. The current document and view are unchanged."));
+                ui.small(crate::tr(
+                    "Applies to new documents. The current document and view are unchanged.",
+                ));
             }
             Page::Shortcuts => {
                 if ui.pc_button("Open keyboard shortcuts…").clicked() {
                     self.leave_settings_for(page);
                     self.action("shortcuts");
                 }
-                ui.small(crate::tr("Edit bindings, resolve conflicts and reset shortcuts in the shortcut editor."));
+                ui.small(crate::tr(
+                    "Edit bindings, resolve conflicts and reset shortcuts in the shortcut editor.",
+                ));
             }
             Page::Integrations => {
                 self.settings_control(ui, "settings-assets", |app, ui| {

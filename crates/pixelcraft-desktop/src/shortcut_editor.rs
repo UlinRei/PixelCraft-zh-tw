@@ -320,14 +320,18 @@ impl PixelCraft {
             ui.label(ui_icons::action_label(&edit.action));
             match &edit.stage {
                 ShortcutStage::Capture { message, .. } => {
-                    ui.label(crate::tr("Press a key or key combination. Escape cancels capture."));
+                    ui.label(crate::tr(
+                        "Press a key or key combination. Escape cancels capture.",
+                    ));
                     if let Some(message) = message {
                         ui.label(message);
                     }
                 }
                 ShortcutStage::Review { keys, reset } => {
                     if *reset {
-                        ui.label(crate::tr("Restore this command’s shortcuts from the active preset."));
+                        ui.label(crate::tr(
+                            "Restore this command’s shortcuts from the active preset.",
+                        ));
                     }
                     for chord in keys {
                         ui.monospace(chord.binding());
@@ -391,7 +395,10 @@ impl PixelCraft {
                 }
             }
         });
-        ui.label(crate::tr(&format!("Preset {}", self.power.shortcut_preset_name())));
+        ui.label(crate::tr(&format!(
+            "Preset {}",
+            self.power.shortcut_preset_name()
+        )));
         let actions: std::collections::BTreeSet<_> = ["PixelCraft", "Aseprite", "Photoshop"]
             .into_iter()
             .flat_map(|name| shortcut_preset(name).into_values())

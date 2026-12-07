@@ -376,7 +376,11 @@ fn filter_controls(ui: &mut egui::Ui, filter: &mut Filter) {
                         .range(-1024..=1024)
                         .prefix(crate::tr("Divisor ")),
                 );
-                ui.add(egui::DragValue::new(bias).range(-255..=255).prefix(crate::tr("Bias ")));
+                ui.add(
+                    egui::DragValue::new(bias)
+                        .range(-255..=255)
+                        .prefix(crate::tr("Bias ")),
+                );
             });
         }
         Filter::Despeckle { threshold } => {

@@ -225,7 +225,9 @@ impl PixelCraft {
         let mut cancel = false;
         let mut apply = false;
         let close = fluent::modal_dialog(ctx, "Palette and Color Conversion", |ui| {
-            ui.label(crate::tr("Preview a conversion on the canvas, then Apply conversion."));
+            ui.label(crate::tr(
+                "Preview a conversion on the canvas, then Apply conversion.",
+            ));
             egui::ScrollArea::vertical().id_salt("palette-conversion-controls")
                 .max_height((ctx.content_rect().height() - 250.).max(100.)).show(ui, |ui| {
             ui.add_enabled_ui(!dialog.applying && dialog.worker.as_ref().is_none_or(|work| work.request.is_some()), |ui| {

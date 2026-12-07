@@ -581,7 +581,16 @@ impl PixelCraft {
                                         .as_ref()
                                         .and_then(|path| path.file_name())
                                         .map_or_else(
-                                            || format!("{} {}", self.translate_ui("document.untitled", "Untitled"), index + 1),
+                                            || {
+                                                format!(
+                                                    "{} {}",
+                                                    self.translate_ui(
+                                                        "document.untitled",
+                                                        "Untitled"
+                                                    ),
+                                                    index + 1
+                                                )
+                                            },
                                             |name| name.to_string_lossy().into_owned(),
                                         );
                                     let label = ui.label(display_name);
@@ -1435,7 +1444,11 @@ impl PixelCraft {
                     );
                 }
                 Adjustment::HueSaturation { hue, saturation } => {
-                    ui.add(egui::DragValue::new(hue).range(-180..=180).prefix(crate::tr("Hue ")));
+                    ui.add(
+                        egui::DragValue::new(hue)
+                            .range(-180..=180)
+                            .prefix(crate::tr("Hue ")),
+                    );
                     ui.add(
                         egui::DragValue::new(saturation)
                             .range(-100..=100)
@@ -1621,7 +1634,8 @@ impl PixelCraft {
         } else {
             "Canvas size"
         };
-        egui::Window::new(crate::tr(title)).id(egui::Id::new(title))
+        egui::Window::new(crate::tr(title))
+            .id(egui::Id::new(title))
             .open(&mut open)
             .resizable(false)
             .show(ctx, |ui| {
@@ -1668,9 +1682,9 @@ impl PixelCraft {
                         }
                     });
                     ui.checkbox(&mut resize.trim, crate::tr("Trim content outside canvas"))
-                        .on_hover_text(
-                            crate::tr("Clear to keep off-canvas pixels and tiles for a later expansion."),
-                        );
+                        .on_hover_text(crate::tr(
+                            "Clear to keep off-canvas pixels and tiles for a later expansion.",
+                        ));
                 }
                 ui.horizontal(|ui| {
                     apply = ui.pc_button("Resize").clicked();
@@ -1737,7 +1751,8 @@ impl PixelCraft {
         };
         let mut open = true;
         let mut export = false;
-        egui::Window::new(crate::tr("Export Tileset Atlas")).id(egui::Id::new("Export Tileset Atlas"))
+        egui::Window::new(crate::tr("Export Tileset Atlas"))
+            .id(egui::Id::new("Export Tileset Atlas"))
             .open(&mut open)
             .resizable(false)
             .show(ctx, |ui| {
@@ -1997,7 +2012,8 @@ impl PixelCraft {
         let mut open = true;
         let mut apply = false;
         let mut cancel = false;
-        egui::Window::new(crate::tr("Convert layer to tilemap")).id(egui::Id::new("Convert layer to tilemap"))
+        egui::Window::new(crate::tr("Convert layer to tilemap"))
+            .id(egui::Id::new("Convert layer to tilemap"))
             .open(&mut open)
             .resizable(false)
             .show(ctx, |ui| {

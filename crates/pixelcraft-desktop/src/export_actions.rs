@@ -520,7 +520,9 @@ impl PixelCraft {
         }
         let mut replace = false;
         let dismiss = fluent::modal_dialog(ctx, "Replace export outputs?", |ui| {
-            ui.label(crate::tr("These files already exist. Replace the listed files?"));
+            ui.label(crate::tr(
+                "These files already exist. Replace the listed files?",
+            ));
             let rows = request.plan.existing();
             let height = ui.text_style_height(&egui::TextStyle::Body);
             egui::ScrollArea::vertical().max_height(180.).show_rows(

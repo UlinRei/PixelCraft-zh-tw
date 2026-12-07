@@ -108,16 +108,18 @@ impl PixelCraft {
                 ui.horizontal(|ui| {
                     if ui
                         .pc_button("Assign profile")
-                        .on_hover_text(
-                            crate::tr("Keep the stored pixel values and change their interpretation."),
-                        )
+                        .on_hover_text(crate::tr(
+                            "Keep the stored pixel values and change their interpretation.",
+                        ))
                         .clicked()
                     {
                         operation = Some(false);
                     }
                     if ui
                         .pc_button("Convert profile")
-                        .on_hover_text(crate::tr("Transform pixels and palettes to retain their appearance."))
+                        .on_hover_text(crate::tr(
+                            "Transform pixels and palettes to retain their appearance.",
+                        ))
                         .clicked()
                     {
                         operation = Some(true);
