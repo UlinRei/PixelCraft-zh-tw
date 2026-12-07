@@ -2370,7 +2370,7 @@ impl PixelCraft {
                     )));
                 }
                 egui::ComboBox::from_label(crate::tr("Engine preset"))
-                    .selected_text(&self.studio.sheet.preset)
+                    .selected_text(crate::tr(&self.studio.sheet.preset))
                     .show_ui(ui, |ui| {
                         for preset in SheetOptions::PRESETS {
                             ui.pc_selectable_value(

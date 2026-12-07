@@ -284,7 +284,7 @@ impl PixelCraft {
                 self.export_scale_ui(ui);
                 ui.small(crate::tr("One file per tag. Frame timing and forward/reverse/ping-pong order are preserved."));
                 egui::ComboBox::from_label(crate::tr("Sheet engine preset"))
-                    .selected_text(&self.studio.sheet.preset)
+                    .selected_text(crate::tr(&self.studio.sheet.preset))
                     .show_ui(ui, |ui| {
                         for preset in SheetOptions::PRESETS {
                             ui.pc_selectable_value(
